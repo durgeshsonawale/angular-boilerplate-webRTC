@@ -13,6 +13,11 @@ export interface RtcConfigResponse {
   iceServers: RTCIceServer[];
 }
 
+export interface PresenceStats {
+  online_count: number;
+  waiting_count: number;
+}
+
 export type ClientSignalingMessage =
   | { type: 'join'; interests: string[] }
   | { type: 'offer'; description: RTCSessionDescriptionInit }
@@ -30,4 +35,5 @@ export type ServerSignalingMessage =
   | { type: 'ice_candidate'; candidate: RTCIceCandidateInit }
   | { type: 'chat'; text: string }
   | { type: 'peer_left'; reason: 'disconnected' | 'skipped' }
-  | { type: 'error'; detail: string };
+  | { type: 'error'; detail: string }
+  | { type: 'presence'; online_count: number; waiting_count: number };

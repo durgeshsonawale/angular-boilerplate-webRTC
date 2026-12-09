@@ -45,6 +45,8 @@ export class VideoChatComponent implements OnInit {
   protected readonly interests = signal<string[]>([]);
   protected readonly sharedInterests = signal<string[]>([]);
   protected readonly interestDraft = signal('');
+  protected readonly onlineCount = signal(0);
+  protected readonly waitingCount = signal(0);
 
   protected readonly localStream = this.localMedia.stream;
   protected readonly remoteStream = this.webRtc.remoteStream;
@@ -118,6 +120,7 @@ export class VideoChatComponent implements OnInit {
 
   ngOnInit(): void {
     void this.localMedia.startPreview();
+    void this.signaling.connect().catch(() => undefined);
   }
 
   protected onEscapePress(): void {
@@ -293,12 +296,21 @@ export class VideoChatComponent implements OnInit {
         return;
 
       case 'error':
-        if (this.signalingState() === 'closed' && this.isInSession()) {
-          this.webRtc.closePeerConnection();
-          this.sharedInterests.set([]);
-          this.callStatus.set('disconnected');
+        if (this.signalingState() === 'closed') {
+          this.onlineCount.set(0);
+          this.waitingCount.set(0);
+          if (this.isInSession()) {
+            this.webRtc.closePeerConnection();
+            this.sharedInterests.set([]);
+            this.callStatus.set('disconnected');
+          }
         }
         this.messages.update((prev) => [...prev, this.createMessage('system', message.detail)]);
+        return;
+
+      case 'presence':
+        this.onlineCount.set(message.online_count);
+        this.waitingCount.set(message.waiting_count);
         return;
     }
   }

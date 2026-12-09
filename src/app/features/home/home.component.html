@@ -1,5 +1,13 @@
 <section class="hero">
-  <span class="eyebrow">Serverless Media · WebRTC P2P</span>
+  <div class="hero-badges">
+    <span class="eyebrow">Serverless Media · WebRTC P2P</span>
+    @if (onlineCount() !== null) {
+      <span class="live-pill">
+        <span class="live-pill__dot" aria-hidden="true"></span>
+        {{ onlineCount() }} ready for call
+      </span>
+    }
+  </div>
   <h1>Talk to Strangers Over Direct Video</h1>
   <p class="subtitle">
     Meet someone new in one click. Video and audio flow peer-to-peer between browsers, with

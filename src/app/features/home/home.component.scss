@@ -20,6 +20,35 @@
   }
 }
 
+.hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #bbf7d0;
+  background: rgb(34 197 94 / 0.16);
+  border: 1px solid rgb(74 222 128 / 0.32);
+  backdrop-filter: blur(10px);
+
+  &__dot {
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 50%;
+    background: var(--color-success);
+    box-shadow: 0 0 8px rgb(34 197 94 / 0.85);
+  }
+}
+
 .eyebrow {
   display: inline-block;
   padding: 0.3rem 0.85rem;

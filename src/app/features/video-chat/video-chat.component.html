@@ -4,7 +4,13 @@
       <h1>Peer-to-Peer Video Room</h1>
       <p>Direct browser-to-browser streaming · Press <kbd>Esc</kbd> to skip or stop</p>
     </div>
-    <span class="preview-badge">Signaling · {{ signalingState() }}</span>
+    <div class="header-badges">
+      <span class="presence-badge" aria-live="polite">
+        <span class="presence-badge__dot" aria-hidden="true"></span>
+        {{ onlineCount() }} ready for call · {{ waitingCount() }} waiting
+      </span>
+      <span class="preview-badge">Signaling · {{ signalingState() }}</span>
+    </div>
   </header>
 
   <div class="workspace-grid">

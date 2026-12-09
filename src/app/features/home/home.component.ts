@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { ApiService } from '../../core/services/api.service';
+import { PresenceStats } from '../video-chat/models/video-chat.models';
 
 @Component({
   selector: 'app-home',
@@ -10,8 +13,20 @@ import { Router, RouterLink } from '@angular/router';
 })
 export class HomeComponent {
   private readonly router = inject(Router);
+  private readonly api = inject(ApiService);
 
   protected readonly interestsInput = signal('');
+  protected readonly onlineCount = signal<number | null>(null);
+
+  constructor() {
+    this.api
+      .get<PresenceStats>('/stats')
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (stats) => this.onlineCount.set(stats.online_count),
+        error: () => undefined,
+      });
+  }
 
   protected readonly highlights = [
     {

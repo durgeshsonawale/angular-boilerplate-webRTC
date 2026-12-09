@@ -21,6 +21,7 @@ describe('VideoChatComponent', () => {
     connectionState: ReturnType<typeof signal<SignalingConnectionState>>;
     messagesSubject: Subject<ServerSignalingMessage>;
     messages$: ReturnType<Subject<ServerSignalingMessage>['asObservable']>;
+    connect: jasmine.Spy;
     send: jasmine.Spy;
     sendIfConnected: jasmine.Spy;
   };
@@ -61,6 +62,7 @@ describe('VideoChatComponent', () => {
       connectionState: signal<SignalingConnectionState>('open'),
       messagesSubject,
       messages$: messagesSubject.asObservable(),
+      connect: jasmine.createSpy('connect').and.resolveTo(),
       send: jasmine.createSpy('send').and.resolveTo(),
       sendIfConnected: jasmine.createSpy('sendIfConnected'),
     };
@@ -191,5 +193,24 @@ describe('VideoChatComponent', () => {
     expect(mockWebRtcService.closePeerConnection).toHaveBeenCalled();
     expect(compiled.querySelector('.status-pill')?.textContent).toContain('Chat ended');
     expect(compiled.textContent).toContain('Connection to signaling server was lost.');
+  });
+
+  it('should update live ready-for-call and waiting counts from presence broadcasts', () => {
+    const fixture = TestBed.createComponent(VideoChatComponent);
+    fixture.detectChanges();
+
+    expect(mockSignalingService.connect).toHaveBeenCalled();
+
+    mockSignalingService.messagesSubject.next({
+      type: 'presence',
+      online_count: 7,
+      waiting_count: 3,
+    });
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.presence-badge')?.textContent).toContain(
+      '7 ready for call · 3 waiting'
+    );
   });
 });
