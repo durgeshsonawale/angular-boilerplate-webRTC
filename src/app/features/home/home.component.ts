@@ -1,0 +1,53 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+
+@Component({
+  selector: 'app-home',
+  imports: [RouterLink],
+  templateUrl: './home.component.html',
+  styleUrl: './home.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class HomeComponent {
+  private readonly router = inject(Router);
+
+  protected readonly interestsInput = signal('');
+
+  protected readonly highlights = [
+    {
+      title: 'Peer-to-Peer WebRTC',
+      description:
+        'Video and audio stream directly between browsers without passing through a media storage server.',
+    },
+    {
+      title: 'Topic-Based Matching',
+      description:
+        'Add optional interest tags to pair with people who want to talk about the same subjects.',
+    },
+    {
+      title: 'Instant Skip & Text Chat',
+      description:
+        'Switch peers anytime with Next or Esc while chatting side-by-side in real time.',
+    },
+  ];
+
+  protected onInterestsChange(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.interestsInput.set(target.value);
+  }
+
+  protected startVideoChat(event: Event): void {
+    event.preventDefault();
+    const cleaned = this.interestsInput()
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0)
+      .join(',');
+
+    if (cleaned) {
+      void this.router.navigate(['/chat'], { queryParams: { tags: cleaned } });
+      return;
+    }
+    void this.router.navigate(['/chat']);
+  }
+}

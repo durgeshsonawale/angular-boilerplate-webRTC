@@ -1,0 +1,32 @@
+<section class="hero">
+  <span class="eyebrow">Serverless Media · WebRTC P2P</span>
+  <h1>Talk to Strangers Over Direct Video</h1>
+  <p class="subtitle">
+    Meet someone new in one click. Video and audio flow peer-to-peer between browsers, with
+    optional interest tags and live text chat.
+  </p>
+
+  <form class="lobby-form" (submit)="startVideoChat($event)">
+    <input
+      type="text"
+      class="lobby-form__input"
+      [value]="interestsInput()"
+      placeholder="Optional interests (e.g. angular, music, startups)"
+      aria-label="Optional interests"
+      (input)="onInterestsChange($event)"
+    />
+    <div class="actions">
+      <button type="submit" class="btn btn--primary">Start Video Chat</button>
+      <a class="btn btn--secondary" routerLink="/about">Architecture</a>
+    </div>
+  </form>
+</section>
+
+<section class="grid" aria-label="Platform highlights">
+  @for (item of highlights; track item.title) {
+    <article class="card">
+      <h2>{{ item.title }}</h2>
+      <p>{{ item.description }}</p>
+    </article>
+  }
+</section>

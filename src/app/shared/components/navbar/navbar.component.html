@@ -1,0 +1,19 @@
+<header class="navbar">
+  <div class="container navbar__inner">
+    <a class="navbar__brand" routerLink="/">
+      <span class="navbar__dot" aria-hidden="true"></span>
+      PeerStream
+    </a>
+    <nav class="navbar__links" aria-label="Main navigation">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        Home
+      </a>
+      <a routerLink="/chat" routerLinkActive="active">Video Chat</a>
+      <a routerLink="/about" routerLinkActive="active">About</a>
+    </nav>
+  </div>
+</header>

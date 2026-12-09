@@ -1,0 +1,109 @@
+<section class="stage" aria-label="Video stream stage">
+  <div class="stage__remote">
+    <video
+      #remoteVideo
+      class="stage__video stage__video--remote"
+      [class.is-hidden]="!remoteStream()"
+      autoplay
+      playsinline
+    ></video>
+
+    <div class="stage__hud-top">
+      <span
+        class="status-pill"
+        [class.status-pill--searching]="callStatus() === 'searching'"
+        [class.status-pill--connected]="callStatus() === 'connected'"
+        [class.status-pill--disconnected]="callStatus() === 'disconnected'"
+      >
+        <span class="status-pill__dot" aria-hidden="true"></span>
+        {{ statusLabel() }}
+      </span>
+
+      @if (callStatus() === 'connected' && sharedInterests().length > 0) {
+        <span class="interest-match">
+          Shared: {{ sharedInterests().join(', ') }}
+        </span>
+      }
+    </div>
+
+    @if (!remoteStream()) {
+      <div class="stage__placeholder">
+        @switch (callStatus()) {
+          @case ('idle') {
+            <div class="placeholder-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M15 10l4.553-2.276A1 1 0 0 1 21 8.618v6.764a1 1 0 0 1-1.447.894L15 14v-4Z" />
+                <rect x="3" y="6" width="12" height="12" rx="2" />
+              </svg>
+            </div>
+            <h2>Ready to Meet Someone New</h2>
+            <p>Check your camera preview and press <strong>Start</strong> to begin random P2P matching.</p>
+          }
+          @case ('searching') {
+            <div class="radar" aria-hidden="true">
+              <span class="radar__ring"></span>
+              <span class="radar__core"></span>
+            </div>
+            <h2>Looking for a Stranger...</h2>
+            <p>Pairing you with an available peer over WebRTC signaling.</p>
+          }
+          @case ('connected') {
+            <div class="peer-avatar" aria-hidden="true">P2P</div>
+            <h2>Connected to Stranger</h2>
+            <p>
+              Connected via WebRTC signaling. Waiting for the remote video track (or your peer has
+              their camera turned off).
+            </p>
+          }
+          @case ('disconnected') {
+            <div class="placeholder-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9 15s1.5-2 3-2 3 2 3 2M9 9h.01M15 9h.01" />
+              </svg>
+            </div>
+            <h2>Stranger Disconnected</h2>
+            <p>Press <strong>Next</strong> to match with someone else, or adjust your interests below.</p>
+          }
+        }
+      </div>
+    }
+
+    <div class="stage__local" aria-label="Your camera preview">
+      <video
+        #localVideo
+        class="stage__video stage__video--local"
+        [class.is-hidden]="!showLocalVideo()"
+        autoplay
+        playsinline
+        muted
+      ></video>
+
+      @if (!showLocalVideo()) {
+        <div class="local-fallback">
+          @if (mediaError()) {
+            <span class="local-fallback__title">Camera unavailable</span>
+            <p class="local-fallback__text">{{ mediaError() }}</p>
+            <button type="button" class="local-retry-btn" (click)="onRequestCamera()">
+              Retry Camera
+            </button>
+          } @else if (localStream() && !isVideoEnabled()) {
+            <span class="local-fallback__title">Camera Off</span>
+          } @else {
+            <span class="local-fallback__title">Preview Off</span>
+            <button type="button" class="local-retry-btn" (click)="onRequestCamera()">
+              Enable Camera
+            </button>
+          }
+        </div>
+      }
+
+      <div class="local-badges">
+        <span class="local-badge">You</span>
+        @if (!isAudioEnabled()) {
+          <span class="local-badge local-badge--muted">Muted</span>
+        }
+      </div>
+    </div>
+  </div>
+</section>
