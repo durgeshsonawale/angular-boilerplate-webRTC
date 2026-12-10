@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PeerStream · Interactive UI Prototype</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="navbar">
+        <div class="container navbar__inner">
+          <a class="navbar__brand" data-route="home">
+            <span class="navbar__dot" aria-hidden="true"></span>
+            PeerStream
+          </a>
+          <nav class="navbar__links" aria-label="Main navigation">
+            <a data-route="home" class="active">Home</a>
+            <a data-route="chat">1:1 Match</a>
+            <a data-route="rooms">Topic Rooms</a>
+            <a data-route="about">About</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="app-main container">
+        <!-- ROUTE: HOME -->
+        <section id="view-home">
+          <section class="hero">
+            <div class="hero-badges">
+              <span class="eyebrow">Serverless Media · WebRTC P2P</span>
+              <span class="live-pill">
+                <span class="live-pill__dot" aria-hidden="true"></span>
+                <span id="home-online-text">11 ready for call</span>
+              </span>
+            </div>
+            <h1>Talk to Strangers Over Direct Video</h1>
+            <p class="subtitle">
+              Meet someone 1-on-1 or spin up a small topic room (up to 4 people). Video and audio
+              stream peer-to-peer between browsers with live text chat.
+            </p>
+
+            <form id="home-lobby-form" class="lobby-form">
+              <input
+                id="home-interests-input"
+                type="text"
+                class="lobby-form__input"
+                placeholder="Optional interests (e.g. angular, music, startups)"
+                aria-label="Optional interests"
+              />
+              <div class="actions">
+                <button type="submit" class="btn btn--primary">Start 1:1 Chat</button>
+                <button type="button" class="btn btn--secondary" data-route="rooms">
+                  Topic Rooms (Max 4)
+                </button>
+                <a class="btn btn--secondary" data-route="about">Architecture</a>
+              </div>
+            </form>
+          </section>
+
+          <section class="grid" aria-label="Platform highlights">
+            <article class="card">
+              <h2>Peer-to-Peer WebRTC</h2>
+              <p>
+                Video and audio stream directly between browsers without passing through a media
+                storage server.
+              </p>
+            </article>
+            <article class="card">
+              <h2>Topic-Based Matching</h2>
+              <p>
+                Add optional interest tags to pair with people who want to talk about the same
+                subjects.
+              </p>
+            </article>
+            <article class="card">
+              <h2>Group Topic Rooms (Max 4)</h2>
+              <p>
+                Create a focused room for up to 4 people with topic tags, invite links, hand raise,
+                and group chat.
+              </p>
+            </article>
+            <article class="card">
+              <h2>Instant Skip &amp; Text Chat</h2>
+              <p>
+                Switch peers anytime with Next or Esc while chatting side-by-side in real time.
+              </p>
+            </article>
+          </section>
+        </section>
+
+        <!-- ROUTE: 1:1 VIDEO CHAT -->
+        <section id="view-chat" class="is-hidden">
+          <div class="chat-workspace">
+            <header class="workspace-header">
+              <div>
+                <h1>Peer-to-Peer Video Room</h1>
+                <p>Direct browser-to-browser streaming · Press <kbd>Esc</kbd> to skip or stop</p>
+              </div>
+              <div class="header-badges">
+                <span class="presence-badge" aria-live="polite">
+                  <span class="presence-badge__dot" aria-hidden="true"></span>
+                  <span id="chat-presence-text">11 ready for call · 2 waiting</span>
+                </span>
+                <span class="preview-badge">Signaling · open</span>
+              </div>
+            </header>
+
+            <div class="workspace-grid">
+              <div class="workspace-main">
+                <section class="stage" aria-label="Video stream stage">
+                  <div class="stage__remote">
+                    <div id="mock-remote-video" class="mock-video-feed is-hidden">
+                      <div class="mock-video-feed__avatar">STR</div>
+                      <span>Simulated Remote Video Stream</span>
+                    </div>
+
+                    <div class="stage__hud-top">
+                      <span id="stage-status-pill" class="status-pill">
+                        <span class="status-pill__dot" aria-hidden="true"></span>
+                        <span id="stage-status-label">Ready to connect</span>
+                      </span>
+                      <span id="stage-shared-pill" class="interest-match is-hidden"></span>
+                    </div>
+
+                    <div id="stage-placeholder" class="stage__placeholder"></div>
+
+                    <div class="stage__local" aria-label="Your camera preview">
+                      <div id="mock-local-video" class="mock-video-feed mock-video-feed--local">
+                        <div class="mock-video-feed__avatar">YOU</div>
+                      </div>
+                      <div id="local-off-fallback" class="local-fallback is-hidden">
+                        <span class="local-fallback__title">Camera Off</span>
+                      </div>
+                      <div class="local-badges">
+                        <span class="local-badge">You</span>
+                        <span id="local-muted-badge" class="local-badge local-badge--muted is-hidden">
+                          Muted
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="control-bar" aria-label="Call controls">
+                  <div class="control-bar__primary">
+                    <button id="btn-start-next" type="button" class="btn btn--primary">
+                      Start Chat
+                    </button>
+                    <button id="btn-stop" type="button" class="btn btn--danger" disabled>
+                      Stop
+                    </button>
+                  </div>
+                  <div class="control-bar__media">
+                    <button id="btn-mute" type="button" class="btn btn--secondary">Mute Mic</button>
+                    <button id="btn-cam" type="button" class="btn btn--secondary">Camera Off</button>
+                  </div>
+                </section>
+
+                <section class="interests-card" aria-label="Matchmaking interests">
+                  <div class="interests-card__top">
+                    <h2>Interests (optional)</h2>
+                    <span class="interests-card__hint">Up to 8 tags for smarter matching</span>
+                  </div>
+                  <form id="interests-form" class="interests-form">
+                    <input
+                      id="interest-draft"
+                      type="text"
+                      class="interests-input"
+                      placeholder="Add an interest (e.g. coding, music, gaming)"
+                      maxlength="24"
+                    />
+                    <button type="submit" class="btn btn--secondary">Add</button>
+                  </form>
+                  <ul id="tag-list" class="tag-list"></ul>
+                </section>
+              </div>
+
+              <div class="workspace-sidebar">
+                <aside class="chat-panel" aria-label="Text chat">
+                  <header class="chat-panel__header">
+                    <h2 class="chat-panel__title">Live Chat</h2>
+                    <span id="chat-subtitle" class="chat-panel__subtitle">Not in a call</span>
+                  </header>
+                  <div id="chat-feed" class="chat-panel__feed"></div>
+                  <form id="chat-composer" class="chat-panel__composer">
+                    <input
+                      id="chat-input"
+                      type="text"
+                      class="chat-input"
+                      placeholder="Connect to a stranger to chat"
+                      disabled
+                    />
+                    <button id="chat-send-btn" type="submit" class="btn btn--primary" disabled>
+                      Send
+                    </button>
+                  </form>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ROUTE: TOPIC ROOMS (MAX 4 PEOPLE) -->
+        <section id="view-rooms" class="is-hidden">
+          <!-- Sub-view A: Rooms Lobby -->
+          <div id="rooms-lobby-view" class="chat-workspace">
+            <header class="workspace-header">
+              <div>
+                <h1>Topic Video Rooms</h1>
+                <p>Create or join a focused P2P room with up to 4 participants</p>
+              </div>
+              <div class="header-badges">
+                <span class="presence-badge">
+                  <span class="presence-badge__dot" aria-hidden="true"></span>
+                  <span id="rooms-active-count">4 active rooms</span>
+                </span>
+                <span class="preview-badge">Mesh WebRTC · Max 4</span>
+              </div>
+            </header>
+
+            <div class="rooms-layout">
+              <section class="glass-card" aria-label="Create a topic room">
+                <h2 style="margin: 0; font-size: 1.05rem; color: #fff">Create a Room</h2>
+                <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--color-muted)">
+                  Pick a topic and invite up to 3 others.
+                </p>
+
+                <form id="create-room-form" class="create-room-form">
+                  <div class="field-group">
+                    <label for="new-room-topic">Room Topic</label>
+                    <input
+                      id="new-room-topic"
+                      type="text"
+                      class="field-input"
+                      placeholder="e.g. FastAPI + WebRTC Architecture"
+                      maxlength="48"
+                      required
+                    />
+                  </div>
+
+                  <div class="field-group">
+                    <label for="new-room-tags">Tags (comma-separated, max 3)</label>
+                    <input
+                      id="new-room-tags"
+                      type="text"
+                      class="field-input"
+                      placeholder="fastapi, angular, webrtc"
+                    />
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field-group">
+                      <label for="new-room-capacity">Max People</label>
+                      <select id="new-room-capacity" class="field-select">
+                        <option value="2">2 people</option>
+                        <option value="3">3 people</option>
+                        <option value="4" selected>4 people (Max)</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <label for="new-room-visibility">Access</label>
+                      <select id="new-room-visibility" class="field-select">
+                        <option value="public" selected>Public</option>
+                        <option value="private">Invite Only</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn--primary">Create &amp; Join Room</button>
+                </form>
+              </section>
+
+              <section aria-label="Open topic rooms">
+                <div id="rooms-grid" class="rooms-grid"></div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Sub-view B: Active 4-Person Group Room -->
+          <div id="rooms-active-view" class="chat-workspace is-hidden">
+            <header class="workspace-header">
+              <div>
+                <h1 id="active-room-title">Topic Room</h1>
+                <p id="active-room-meta">Host · Room #0000</p>
+              </div>
+              <div class="header-badges">
+                <span class="presence-badge">
+                  <span class="presence-badge__dot" aria-hidden="true"></span>
+                  <span id="active-room-seats">1 / 4 participants</span>
+                </span>
+                <button id="btn-copy-invite" type="button" class="btn btn--secondary">
+                  Copy Invite Link
+                </button>
+                <button id="btn-leave-room" type="button" class="btn btn--danger">Leave Room</button>
+              </div>
+            </header>
+
+            <div class="workspace-grid">
+              <div class="workspace-main">
+                <div id="group-video-grid" class="group-stage"></div>
+
+                <section class="control-bar" aria-label="Group room controls">
+                  <div class="control-bar__media">
+                    <button id="room-btn-mute" type="button" class="btn btn--secondary">
+                      Mute Mic
+                    </button>
+                    <button id="room-btn-cam" type="button" class="btn btn--secondary">
+                      Camera Off
+                    </button>
+                    <button id="room-btn-screen" type="button" class="btn btn--secondary">
+                      Share Screen
+                    </button>
+                    <button id="room-btn-hand" type="button" class="btn btn--secondary">
+                      Raise Hand
+                    </button>
+                  </div>
+                  <div class="control-bar__primary">
+                    <button id="room-btn-sim-join" type="button" class="btn btn--secondary">
+                      + Simulate Peer Join
+                    </button>
+                  </div>
+                </section>
+              </div>
+
+              <div class="workspace-sidebar">
+                <aside class="chat-panel" aria-label="Room chat and participants">
+                  <header class="chat-panel__header">
+                    <h2 class="chat-panel__title">Room Chat</h2>
+                    <span id="room-chat-subtitle" class="chat-panel__subtitle">0 / 4 seats</span>
+                  </header>
+                  <div id="room-participants-strip" class="participants-strip"></div>
+                  <div id="room-chat-feed" class="chat-panel__feed"></div>
+                  <form id="room-chat-composer" class="chat-panel__composer">
+                    <input
+                      id="room-chat-input"
+                      type="text"
+                      class="chat-input"
+                      placeholder="Message everyone in this room..."
+                    />
+                    <button type="submit" class="btn btn--primary">Send</button>
+                  </form>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ROUTE: ABOUT -->
+        <section id="view-about" class="is-hidden">
+          <section class="about">
+            <h1>Project Structure</h1>
+            <p class="lead">
+              This boilerplate organizes Angular standalone features into predictable layers so the
+              codebase stays easy to navigate as it grows.
+            </p>
+            <ul class="dir-list">
+              <li class="dir-list__item">
+                <code>src/app/core/</code>
+                <span>Singleton services, HTTP interceptors, and route guards</span>
+              </li>
+              <li class="dir-list__item">
+                <code>src/app/shared/</code>
+                <span>Reusable UI components, directives, and pipes</span>
+              </li>
+              <li class="dir-list__item">
+                <code>src/app/features/</code>
+                <span>Lazy-loaded feature pages and domain modules</span>
+              </li>
+              <li class="dir-list__item">
+                <code>src/environments/</code>
+                <span>Build-time environment configuration files</span>
+              </li>
+            </ul>
+          </section>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <div class="container app-footer__inner">
+          <span>PeerStream · Serverless P2P Video Chat</span>
+          <span class="app-footer__note">WebRTC peer-to-peer media · No video stored on servers</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- PROTOTYPE STATE INSPECTOR DOCK -->
+    <div class="proto-dock" aria-label="Prototype controls">
+      <span class="proto-dock__label">PROTOTYPE</span>
+      <div class="proto-dock__group">
+        <button class="proto-btn is-active" data-proto-route="home">Home</button>
+        <button class="proto-btn" data-proto-route="chat">1:1 Chat</button>
+        <button class="proto-btn" data-proto-route="rooms">Topic Rooms</button>
+        <button class="proto-btn" data-proto-route="about">About</button>
+      </div>
+      <div class="proto-dock__group">
+        <button class="proto-btn" data-proto-state="idle">Idle</button>
+        <button class="proto-btn" data-proto-state="searching">Searching</button>
+        <button class="proto-btn" data-proto-state="connected">Connected</button>
+        <button class="proto-btn" data-proto-state="disconnected">Disconnected</button>
+      </div>
+      <div class="proto-dock__group">
+        <button id="proto-toggle-remote" class="proto-btn">Remote Video</button>
+        <button id="proto-room-minus" class="proto-btn">-Room Peer</button>
+        <button id="proto-room-plus" class="proto-btn">+Room Peer</button>
+        <button id="proto-room-fill" class="proto-btn">Fill 4/4</button>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

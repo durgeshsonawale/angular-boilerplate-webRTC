@@ -14,6 +14,12 @@ export const routes: Routes = [
       import('./features/video-chat/video-chat.component').then((m) => m.VideoChatComponent),
   },
   {
+    path: 'rooms',
+    title: 'Topic Rooms | PeerStream',
+    loadComponent: () =>
+      import('./features/topic-rooms/topic-rooms.component').then((m) => m.TopicRoomsComponent),
+  },
+  {
     path: 'about',
     title: 'Architecture | PeerStream',
     loadComponent: () =>

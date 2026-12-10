@@ -40,6 +40,11 @@ export class HomeComponent {
         'Add optional interest tags to pair with people who want to talk about the same subjects.',
     },
     {
+      title: 'Group Topic Rooms (Max 4)',
+      description:
+        'Create a focused room for up to 4 people with topic tags, invite links, hand raise, and group chat.',
+    },
+    {
       title: 'Instant Skip & Text Chat',
       description:
         'Switch peers anytime with Next or Esc while chatting side-by-side in real time.',

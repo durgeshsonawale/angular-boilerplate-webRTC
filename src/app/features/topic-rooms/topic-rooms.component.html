@@ -1,0 +1,312 @@
+@if (!activeRoom()) {
+  <div class="rooms-workspace">
+    <header class="workspace-header">
+      <div>
+        <h1>Topic Video Rooms</h1>
+        <p>Create or join a focused P2P room with up to 4 participants</p>
+      </div>
+      <div class="header-badges">
+        <span class="presence-badge">
+          <span class="presence-badge__dot" aria-hidden="true"></span>
+          {{ rooms().length }} public {{ rooms().length === 1 ? 'room' : 'rooms' }}
+        </span>
+        <button type="button" class="btn btn--secondary" (click)="loadRooms()">
+          {{ isLoadingRooms() ? 'Refreshing...' : 'Refresh' }}
+        </button>
+      </div>
+    </header>
+
+    @if (lobbyError() || roomError()) {
+      <div class="alert-glass" role="alert">{{ lobbyError() || roomError() }}</div>
+    }
+
+    <div class="rooms-layout">
+      <section class="glass-card" aria-label="Create a topic room">
+        <h2 class="card-title">Create a Room</h2>
+        <p class="card-subtitle">Pick a topic and invite up to 3 others.</p>
+
+        <form class="create-room-form" (submit)="onCreateRoom($event)">
+          <div class="field-group">
+            <label for="room-display-name">Your Name</label>
+            <input
+              id="room-display-name"
+              type="text"
+              class="field-input"
+              [value]="displayName()"
+              maxlength="24"
+              placeholder="e.g. Durgesh"
+              (input)="onDisplayNameInput($event)"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="room-topic">Room Topic</label>
+            <input
+              id="room-topic"
+              type="text"
+              class="field-input"
+              [value]="newTopic()"
+              maxlength="48"
+              placeholder="e.g. FastAPI + WebRTC Architecture"
+              required
+              (input)="onTopicInput($event)"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="room-tags">Tags (comma-separated, max 3)</label>
+            <input
+              id="room-tags"
+              type="text"
+              class="field-input"
+              [value]="newTags()"
+              placeholder="fastapi, angular, webrtc"
+              (input)="onTagsInput($event)"
+            />
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="room-capacity">Max People</label>
+              <select
+                id="room-capacity"
+                class="field-select"
+                [value]="newCapacity()"
+                (change)="onCapacityChange($event)"
+              >
+                <option value="2">2 people</option>
+                <option value="3">3 people</option>
+                <option value="4">4 people (Max)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="room-visibility">Access</label>
+              <select
+                id="room-visibility"
+                class="field-select"
+                [value]="newVisibility()"
+                (change)="onVisibilityChange($event)"
+              >
+                <option value="public">Public</option>
+                <option value="private">Invite Only</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn--primary"
+            [disabled]="newTopic().trim().length < 2 || isCreating() || isConnecting()"
+          >
+            {{ isCreating() ? 'Creating...' : 'Create & Join Room' }}
+          </button>
+        </form>
+      </section>
+
+      <section aria-label="Open topic rooms">
+        @if (rooms().length === 0) {
+          <div class="glass-card empty-rooms">
+            <h2>No Public Rooms Active Yet</h2>
+            <p>Create the first topic room on the left and share the invite link with up to 3 friends.</p>
+          </div>
+        } @else {
+          <div class="rooms-grid">
+            @for (item of rooms(); track item.id) {
+              <article class="glass-card room-card">
+                <div>
+                  <div class="room-card__top">
+                    <h2 class="room-card__title">{{ item.topic }}</h2>
+                    <span
+                      class="seat-pill"
+                      [class.seat-pill--full]="item.participant_count >= item.max_participants"
+                    >
+                      {{ item.participant_count }} / {{ item.max_participants }}
+                      {{ item.participant_count >= item.max_participants ? 'Full' : 'seats' }}
+                    </span>
+                  </div>
+                  @if (item.tags.length > 0) {
+                    <div class="tag-list">
+                      @for (tag of item.tags; track tag) {
+                        <span class="tag-chip">#{{ tag }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+
+                <div class="room-card__meta">
+                  <div class="avatar-stack">
+                    @for (p of item.participants; track p.peer_id) {
+                      <span class="avatar-dot" [title]="p.name">{{ p.initials }}</span>
+                    }
+                  </div>
+                  <span>{{ item.participant_count === 0 ? 'Just created' : 'Active now' }}</span>
+                </div>
+
+                <button
+                  type="button"
+                  class="btn"
+                  [class.btn--primary]="item.participant_count < item.max_participants"
+                  [class.btn--secondary]="item.participant_count >= item.max_participants"
+                  [disabled]="item.participant_count >= item.max_participants || isConnecting()"
+                  (click)="joinRoomById(item.id)"
+                >
+                  {{
+                    item.participant_count >= item.max_participants
+                      ? 'Room Full'
+                      : 'Join Topic Room'
+                  }}
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+} @else {
+  <div class="rooms-workspace">
+    <header class="workspace-header">
+      <div>
+        <h1>{{ activeRoom()!.topic }}</h1>
+        <p>
+          {{ activeRoom()!.visibility === 'private' ? 'Invite Only' : 'Public Topic Room' }} · #{{
+            activeRoom()!.id
+          }}
+        </p>
+      </div>
+      <div class="header-badges">
+        <span class="presence-badge" aria-live="polite">
+          <span class="presence-badge__dot" aria-hidden="true"></span>
+          {{ totalParticipants() }} / {{ activeRoom()!.max_participants }} participants
+        </span>
+        <button type="button" class="btn btn--secondary" (click)="copyInviteLink()">
+          {{ inviteCopied() ? 'Invite Link Copied!' : 'Copy Invite Link' }}
+        </button>
+        <button type="button" class="btn btn--danger" (click)="leaveRoom()">Leave Room</button>
+      </div>
+    </header>
+
+    @if (roomError()) {
+      <div class="alert-glass" role="alert">{{ roomError() }}</div>
+    }
+
+    <div class="workspace-grid">
+      <div class="workspace-main">
+        <div class="group-stage">
+          <app-peer-tile
+            [name]="displayName().trim() || 'Guest'"
+            [initials]="localInitials()"
+            [stream]="localStream()"
+            [isLocal]="true"
+            [isHost]="isHost()"
+            [isMuted]="!isAudioEnabled()"
+            [isCameraOn]="isVideoEnabled()"
+            [isHandRaised]="isHandRaised()"
+            [isScreenSharing]="isScreenSharing()"
+          />
+
+          @for (peer of remotePeers(); track peer.peer_id) {
+            <app-peer-tile
+              [name]="peer.name"
+              [initials]="peer.initials"
+              [stream]="remoteStreams()[peer.peer_id] || null"
+              [isLocal]="false"
+              [isHost]="peer.host"
+              [isMuted]="peer.muted"
+              [isCameraOn]="peer.cam_on"
+              [isHandRaised]="peer.hand_raised"
+              [isScreenSharing]="peer.screen_sharing"
+            />
+          }
+
+          @for (seat of openSeats(); track seat) {
+            <div class="open-seat-tile">
+              <strong>Open Seat {{ seat }} of {{ activeRoom()!.max_participants }}</strong>
+              <span>Copy the invite link to bring someone in</span>
+            </div>
+          }
+        </div>
+
+        <section class="control-bar" aria-label="Group room controls">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [class.is-off]="!isAudioEnabled()"
+            (click)="toggleAudio()"
+          >
+            {{ isAudioEnabled() ? 'Mute Mic' : 'Unmute Mic' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [class.is-off]="!isVideoEnabled()"
+            (click)="toggleVideo()"
+          >
+            {{ isVideoEnabled() ? 'Camera Off' : 'Camera On' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [class.is-active]="isScreenSharing()"
+            (click)="toggleScreenShare()"
+          >
+            {{ isScreenSharing() ? 'Stop Share' : 'Share Screen' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [class.is-active]="isHandRaised()"
+            (click)="toggleHandRaise()"
+          >
+            {{ isHandRaised() ? 'Lower Hand' : 'Raise Hand' }}
+          </button>
+        </section>
+      </div>
+
+      <aside class="chat-panel" aria-label="Room chat and participants">
+        <header class="chat-panel__header">
+          <h2 class="chat-panel__title">Room Chat</h2>
+          <span class="chat-panel__subtitle">
+            {{ totalParticipants() }} / {{ activeRoom()!.max_participants }} seats
+          </span>
+        </header>
+
+        <div class="participants-strip">
+          <span class="participant-chip">You{{ isHost() ? ' · Host' : '' }}</span>
+          @for (peer of remotePeers(); track peer.peer_id) {
+            <span class="participant-chip">{{ peer.name }}{{ peer.host ? ' · Host' : '' }}</span>
+          }
+        </div>
+
+        <div #roomChatFeed class="chat-panel__feed" aria-live="polite">
+          @for (msg of messages(); track msg.id) {
+            @if (msg.sender === 'system') {
+              <div class="msg-system">{{ msg.text }}</div>
+            } @else {
+              <div class="msg-row" [class.msg-row--me]="msg.sender === 'me'">
+                <div class="msg-bubble" [class.msg-bubble--me]="msg.sender === 'me'">
+                  <p class="msg-bubble__text">{{ msg.text }}</p>
+                  <span class="msg-bubble__meta">{{ msg.senderName }} · {{ msg.timestamp }}</span>
+                </div>
+              </div>
+            }
+          }
+        </div>
+
+        <form class="chat-panel__composer" (submit)="onSendRoomChat($event)">
+          <input
+            type="text"
+            class="chat-input"
+            [value]="chatDraft()"
+            placeholder="Message everyone in this room..."
+            maxlength="500"
+            (input)="onChatDraftInput($event)"
+          />
+          <button type="submit" class="btn btn--primary" [disabled]="!chatDraft().trim()">
+            Send
+          </button>
+        </form>
+      </aside>
+    </div>
+  </div>
+}

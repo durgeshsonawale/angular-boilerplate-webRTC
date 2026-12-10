@@ -10,8 +10,8 @@
   </div>
   <h1>Talk to Strangers Over Direct Video</h1>
   <p class="subtitle">
-    Meet someone new in one click. Video and audio flow peer-to-peer between browsers, with
-    optional interest tags and live text chat.
+    Meet someone 1-on-1 or spin up a small topic room (up to 4 people). Video and audio stream
+    peer-to-peer between browsers with live text chat.
   </p>
 
   <form class="lobby-form" (submit)="startVideoChat($event)">
@@ -24,7 +24,8 @@
       (input)="onInterestsChange($event)"
     />
     <div class="actions">
-      <button type="submit" class="btn btn--primary">Start Video Chat</button>
+      <button type="submit" class="btn btn--primary">Start 1:1 Chat</button>
+      <a class="btn btn--secondary" routerLink="/rooms">Topic Rooms (Max 4)</a>
       <a class="btn btn--secondary" routerLink="/about">Architecture</a>
     </div>
   </form>

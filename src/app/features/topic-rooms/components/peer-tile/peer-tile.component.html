@@ -1,0 +1,42 @@
+<div class="peer-tile" [class.peer-tile--screen]="isScreenSharing()">
+  <video
+    #videoEl
+    class="peer-tile__video"
+    [class.peer-tile__video--local]="isLocal() && !isScreenSharing()"
+    [class.is-hidden]="!showVideo()"
+    autoplay
+    playsinline
+    [muted]="isLocal()"
+  ></video>
+
+  @if (!showVideo()) {
+    <div class="peer-tile__fallback">
+      <div class="peer-tile__avatar">{{ initials() }}</div>
+      <span class="peer-tile__status">
+        {{ isCameraOn() ? 'Connecting video...' : 'Camera Off' }}
+      </span>
+    </div>
+  }
+
+  <div class="tile-hud-top">
+    @if (isHost()) {
+      <span class="tile-pill tile-pill--host">Host</span>
+    } @else {
+      <span></span>
+    }
+    @if (isScreenSharing()) {
+      <span class="tile-pill tile-pill--screen">Sharing Screen</span>
+    } @else if (isHandRaised()) {
+      <span class="tile-pill tile-pill--hand">Hand Raised</span>
+    }
+  </div>
+
+  <div class="tile-hud-bottom">
+    <span class="tile-pill">{{ isLocal() ? name() + ' (You)' : name() }}</span>
+    @if (isMuted()) {
+      <span class="tile-pill tile-pill--muted">Muted</span>
+    } @else {
+      <span class="tile-pill">Mic On</span>
+    }
+  </div>
+</div>
