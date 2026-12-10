@@ -250,7 +250,7 @@ export class TopicRoomsComponent implements OnInit {
     if (!room || typeof navigator === 'undefined' || !navigator.clipboard) {
       return;
     }
-    const url = `${window.location.origin}/rooms?room=${encodeURIComponent(room.id)}`;
+    const url = `${window.location.origin}/?room=${encodeURIComponent(room.id)}`;
     void navigator.clipboard.writeText(url).then(() => {
       this.inviteCopied.set(true);
       setTimeout(() => this.inviteCopied.set(false), 1600);

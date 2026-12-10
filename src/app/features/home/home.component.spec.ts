@@ -48,4 +48,21 @@ describe('HomeComponent', () => {
       queryParams: { tags: 'angular,webrtc' },
     });
   });
+
+  it('should redirect to /rooms when opened with a ?room= invite query param', () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = spyOn(router, 'navigate').and.resolveTo(true);
+
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.componentRef.setInput('room', 'rm-abc123');
+    fixture.detectChanges();
+
+    const statsReq = httpTesting.expectOne((req) => req.url.endsWith('/api/stats'));
+    statsReq.flush({ online_count: 1, waiting_count: 0 });
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/rooms'], {
+      queryParams: { room: 'rm-abc123' },
+      replaceUrl: true,
+    });
+  });
 });

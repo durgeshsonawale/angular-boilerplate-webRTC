@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -12,6 +12,9 @@ import { PresenceStats } from '../video-chat/models/video-chat.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent {
+  /** Optional invite link `/?room=rm-a1b2` so invites work even without server SPA rewrites. */
+  readonly room = input<string>();
+
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
 
@@ -19,6 +22,16 @@ export class HomeComponent {
   protected readonly onlineCount = signal<number | null>(null);
 
   constructor() {
+    effect(() => {
+      const roomId = this.room()?.trim();
+      if (roomId) {
+        void this.router.navigate(['/rooms'], {
+          queryParams: { room: roomId },
+          replaceUrl: true,
+        });
+      }
+    });
+
     this.api
       .get<PresenceStats>('/stats')
       .pipe(takeUntilDestroyed())
