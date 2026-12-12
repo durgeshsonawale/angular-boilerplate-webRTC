@@ -85,6 +85,7 @@ function setMode(mode) {
   document.getElementById('view-home').classList.toggle('is-hidden', mode !== 'home');
   document.getElementById('view-vibe').classList.toggle('is-hidden', mode !== 'vibe');
   document.getElementById('view-rooms').classList.toggle('is-hidden', mode !== 'rooms');
+  document.getElementById('view-solo').classList.toggle('is-hidden', mode !== 'solo');
   document.querySelectorAll('.mode-tab').forEach((tab) => {
     tab.classList.toggle('is-active', tab.dataset.mode === mode);
   });
@@ -571,6 +572,10 @@ function renderProtoPill() {
   if (homeBtn) {
     homeBtn.classList.toggle('is-on', state.mode === 'home');
   }
+  const soloBtn = document.getElementById('proto-solo');
+  if (soloBtn) {
+    soloBtn.classList.toggle('is-on', state.mode === 'solo');
+  }
   const frame = document.querySelector('.app-frame');
   const vpBtn = document.getElementById('proto-viewport-toggle');
   if (frame && vpBtn) {
@@ -1006,6 +1011,10 @@ document.getElementById('proto-home').addEventListener('click', () => {
   setMode('home');
 });
 
+document.getElementById('proto-solo').addEventListener('click', () => {
+  setMode('solo');
+});
+
 document.querySelectorAll('[data-proto-vibe]').forEach((btn) => {
   btn.addEventListener('click', () => {
     setMode('vibe');
@@ -1041,4 +1050,523 @@ document.getElementById('proto-room-minus').addEventListener('click', () => {
   }
 });
 
+// =========================================================
+// MODE 4: AFTER HOURS // 3D SOLO DATE + AUDIUS-PY + WEB AUDIO
+// =========================================================
+const MOOD_LIBRARY = {
+  night: {
+    label: 'LATE NIGHT // 84 BPM',
+    chords: [
+      [220, 261.63, 329.63, 392],
+      [174.61, 220, 261.63, 329.63],
+      [196, 246.94, 293.66, 349.23],
+      [164.81, 196, 246.94, 293.66],
+    ],
+    tracks: [
+      { id: 'aud-n1', title: 'midnight skyline drive', artist: '@velvetwave', genre: 'synthwave', emoji: '🌙', dur: 204, bpm: 84, plays: '48.2K' },
+      { id: 'aud-n2', title: 'neon rain on glass', artist: '@kurobeatz', genre: 'lo-fi', emoji: '✨', dur: 186, bpm: 80, plays: '31.9K' },
+      { id: 'aud-n3', title: '3am subway echoes', artist: '@lofiluna', genre: 'r&b', emoji: '🚇', dur: 222, bpm: 86, plays: '62.4K' },
+      { id: 'aud-n4', title: 'lavender cassette tape', artist: '@solis.audio', genre: 'ambient', emoji: '📼', dur: 174, bpm: 82, plays: '19.5K' },
+    ],
+  },
+  main: {
+    label: 'MAIN CHARACTER // 112 BPM',
+    chords: [
+      [261.63, 329.63, 392, 493.88],
+      [293.66, 349.23, 440, 523.25],
+      [220, 261.63, 329.63, 392],
+      [246.94, 293.66, 392, 440],
+    ],
+    tracks: [
+      { id: 'aud-m1', title: 'golden hour strut', artist: '@novapulse', genre: 'house', emoji: '🔥', dur: 192, bpm: 112, plays: '94.1K' },
+      { id: 'aud-m2', title: 'rooftop champagne synth', artist: '@aria.wav', genre: 'synthwave', emoji: '🪩', dur: 178, bpm: 116, plays: '55.7K' },
+      { id: 'aud-m3', title: 'unbothered cruise', artist: '@kaizen_808', genre: 'hip-hop', emoji: '⚡', dur: 205, bpm: 108, plays: '41.3K' },
+      { id: 'aud-m4', title: 'velvet runway loop', artist: '@mira.fm', genre: 'r&b', emoji: '👑', dur: 168, bpm: 114, plays: '27.8K' },
+    ],
+  },
+  focus: {
+    label: 'SOFT FOCUS // 76 BPM',
+    chords: [
+      [196, 246.94, 293.66, 369.99],
+      [164.81, 220, 246.94, 329.63],
+      [174.61, 220, 261.63, 329.63],
+      [146.83, 196, 220, 293.66],
+    ],
+    tracks: [
+      { id: 'aud-f1', title: 'deep flow oceanics', artist: '@calmfield', genre: 'ambient', emoji: '🌊', dur: 248, bpm: 76, plays: '72.0K' },
+      { id: 'aud-f2', title: 'minimalist desk glow', artist: '@study.arc', genre: 'lo-fi', emoji: '🎧', dur: 215, bpm: 74, plays: '38.4K' },
+      { id: 'aud-f3', title: 'aurora clouddrift', artist: '@norahertz', genre: 'electronic', emoji: '🫧', dur: 230, bpm: 78, plays: '51.2K' },
+      { id: 'aud-f4', title: 'zen terminal ambient', artist: '@monotype', genre: 'ambient', emoji: '🪴', dur: 196, bpm: 72, plays: '24.6K' },
+    ],
+  },
+  rain: {
+    label: 'RAINY HEART // 70 BPM',
+    chords: [
+      [174.61, 207.65, 261.63, 311.13],
+      [155.56, 196, 233.08, 293.66],
+      [130.81, 164.81, 196, 246.94],
+      [146.83, 174.61, 220, 261.63],
+    ],
+    tracks: [
+      { id: 'aud-r1', title: 'letters never sent', artist: '@rainymilo', genre: 'r&b', emoji: '🌧', dur: 212, bpm: 70, plays: '83.5K' },
+      { id: 'aud-r2', title: 'candlelight & static', artist: '@echoes.of', genre: 'lo-fi', emoji: '🕯', dur: 198, bpm: 68, plays: '44.9K' },
+      { id: 'aud-r3', title: 'warm tea at midnight', artist: '@sonder.lofi', genre: 'hip-hop', emoji: '☕', dur: 185, bpm: 72, plays: '36.1K' },
+      { id: 'aud-r4', title: 'windowpane reflections', artist: '@zoe.keys', genre: 'ambient', emoji: '🥀', dur: 226, bpm: 70, plays: '29.3K' },
+    ],
+  },
+  euphoria: {
+    label: 'EUPHORIA // 124 BPM',
+    chords: [
+      [293.66, 369.99, 440, 554.37],
+      [329.63, 415.3, 493.88, 659.25],
+      [246.94, 293.66, 369.99, 440],
+      [261.63, 329.63, 392, 493.88],
+    ],
+    tracks: [
+      { id: 'aud-e1', title: 'prism skyrocket', artist: '@cyan.club', genre: 'electronic', emoji: '⚡', dur: 188, bpm: 124, plays: '112K' },
+      { id: 'aud-e2', title: 'starlight overdrive', artist: '@hyperbabe', genre: 'house', emoji: '🌌', dur: 176, bpm: 126, plays: '67.4K' },
+      { id: 'aud-e3', title: 'electric mirage', artist: '@solaris_dj', genre: 'synthwave', emoji: '💎', dur: 202, bpm: 122, plays: '53.0K' },
+      { id: 'aud-e4', title: 'kaleidoscope pulse', artist: '@lux.wav', genre: 'electronic', emoji: '🎆', dur: 194, bpm: 128, plays: '41.8K' },
+    ],
+  },
+};
+
+const soloState = {
+  mood: 'night',
+  genre: 'all',
+  tracks: [...MOOD_LIBRARY.night.tracks],
+  activeIdx: 0,
+  playing: false,
+  elapsed: 24,
+  rate: 1,
+  rainOn: false,
+  orbit8dOn: false,
+  searchQuery: '',
+};
+
+let audioCtx = null;
+let masterGain = null;
+let pannerNode = null;
+let rainGain = null;
+let rainSource = null;
+let chordTimer = null;
+let chordStep = 0;
+let orbitPhase = 0;
+let playTick = null;
+
+function ensureAudioEngine() {
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return;
+  }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  audioCtx = new Ctx();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.22;
+  pannerNode = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+  if (pannerNode) {
+    masterGain.connect(pannerNode);
+    pannerNode.connect(audioCtx.destination);
+  } else {
+    masterGain.connect(audioCtx.destination);
+  }
+}
+
+function toggleRainAudio(enable) {
+  if (!enable) {
+    if (rainGain && audioCtx) {
+      rainGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.12);
+    }
+    return;
+  }
+  ensureAudioEngine();
+  if (!audioCtx) return;
+  if (!rainSource) {
+    const bufferSize = audioCtx.sampleRate * 2;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let b0 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.96 * b0 + white * 0.04;
+      data[i] = b0 * 0.85;
+    }
+    rainSource = audioCtx.createBufferSource();
+    rainSource.buffer = buffer;
+    rainSource.loop = true;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 950;
+    rainGain = audioCtx.createGain();
+    rainGain.gain.value = 0.001;
+    rainSource.connect(filter);
+    filter.connect(rainGain);
+    rainGain.connect(audioCtx.destination);
+    rainSource.start();
+  }
+  rainGain.gain.setTargetAtTime(0.14, audioCtx.currentTime, 0.25);
+}
+
+function triggerWarmChord() {
+  if (!audioCtx || !masterGain || !soloState.playing) return;
+  const pack = MOOD_LIBRARY[soloState.mood] || MOOD_LIBRARY.night;
+  const freqs = pack.chords[chordStep % pack.chords.length];
+  chordStep += 1;
+  const now = audioCtx.currentTime;
+  const dur = 2.4 / soloState.rate;
+  const pitchFactor = soloState.rate === 0.85 ? 0.94 : soloState.rate === 1.15 ? 1.07 : 1;
+
+  freqs.forEach((f, idx) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    const filt = audioCtx.createBiquadFilter();
+    osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(f * pitchFactor, now);
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(soloState.rate < 1 ? 650 : 1400, now);
+
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.12 / freqs.length, now + 0.18);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(filt);
+    filt.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + dur + 0.05);
+  });
+}
+
+function setSoloPlaying(playing) {
+  soloState.playing = playing;
+  clearInterval(chordTimer);
+  clearInterval(playTick);
+  chordTimer = null;
+  playTick = null;
+
+  if (playing) {
+    ensureAudioEngine();
+    triggerWarmChord();
+    chordTimer = setInterval(triggerWarmChord, Math.round(2100 / soloState.rate));
+    playTick = setInterval(() => {
+      const track = soloState.tracks[soloState.activeIdx];
+      if (!track) return;
+      soloState.elapsed += soloState.rate;
+      if (soloState.elapsed >= track.dur) {
+        soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+        soloState.elapsed = 0;
+      }
+      renderSoloPlayerUi();
+    }, 1000);
+  }
+  renderSoloPlayerUi();
+}
+
+function renderSoloPlayerUi() {
+  const root = document.getElementById('view-solo');
+  if (!root) return;
+  root.dataset.mood = soloState.mood;
+  root.classList.toggle('is-playing', soloState.playing);
+  const spinSec = (4.5 / soloState.rate).toFixed(2);
+  root.style.setProperty('--spin-dur', `${spinSec}s`);
+
+  const pack = MOOD_LIBRARY[soloState.mood] || MOOD_LIBRARY.night;
+  const track = soloState.tracks[soloState.activeIdx] || pack.tracks[0];
+  if (track) {
+    document.getElementById('solo-cover-art').textContent = track.emoji || '🎵';
+    document.getElementById('solo-track-title').textContent = track.title;
+    document.getElementById('solo-track-artist').textContent = `audius · ${track.artist} · ${track.plays} plays`;
+    document.getElementById('solo-mood-badge').textContent = `${pack.label} · ${soloState.rate}×`;
+    document.getElementById('solo-time-now').textContent = formatTimer(Math.floor(soloState.elapsed));
+    document.getElementById('solo-time-end').textContent = formatTimer(track.dur);
+    const pct = track.dur ? Math.min(100, Math.round((soloState.elapsed / track.dur) * 100)) : 0;
+    document.getElementById('solo-scrub').value = String(pct);
+  }
+
+  document.getElementById('solo-play').textContent = soloState.playing ? '❚❚ pause vibe' : '▶ play vibe';
+  document.getElementById('solo-fx-rain').classList.toggle('is-on', soloState.rainOn);
+  document.getElementById('solo-fx-8d').classList.toggle('is-on', soloState.orbit8dOn);
+  document.querySelectorAll('[data-fx-rate]').forEach((btn) => {
+    btn.classList.toggle('is-on', Number(btn.dataset.fxRate) === soloState.rate);
+  });
+  document.querySelectorAll('.mood-orb').forEach((orb) => {
+    orb.classList.toggle('is-active', orb.dataset.mood === soloState.mood);
+  });
+  document.querySelectorAll('[data-genre]').forEach((chip) => {
+    chip.classList.toggle('is-on', chip.dataset.genre === soloState.genre);
+  });
+
+  const qLabel = document.getElementById('solo-queue-label');
+  if (qLabel) {
+    qLabel.textContent = soloState.genre === 'all' ? 'CURATED FOR MOOD' : `GENRE // ${soloState.genre.toUpperCase()}`;
+  }
+  document.getElementById('solo-queue-count').textContent =
+    `${String(soloState.tracks.length).padStart(2, '0')} TRACKS`;
+
+  const listEl = document.getElementById('solo-track-list');
+  listEl.innerHTML = soloState.tracks
+    .map(
+      (t, idx) => `
+      <button type="button" class="track-row ${idx === soloState.activeIdx ? 'is-active' : ''}" data-solo-track="${idx}">
+        <span class="track-row__art">${t.emoji || '🎧'}</span>
+        <span>
+          <span class="track-row__title">${t.title}</span>
+          <span class="track-row__sub">${t.artist} · ${t.bpm || 90} bpm · ${t.genre || 'indie'}</span>
+        </span>
+        <span class="track-row__dur mono">${formatTimer(t.dur)}</span>
+      </button>`
+    )
+    .join('');
+}
+
+// 3D Stage Pointer Tilt + 64-Bar Radial Frequency Canvas
+const soloStageWrap = document.getElementById('solo-stage-wrap');
+const solo3dRig = document.getElementById('solo-3d-rig');
+if (soloStageWrap && solo3dRig) {
+  soloStageWrap.addEventListener('pointermove', (e) => {
+    const rect = soloStageWrap.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    solo3dRig.style.transform = `rotateX(${(-ny * 9).toFixed(2)}deg) rotateY(${(nx * 11).toFixed(2)}deg)`;
+  });
+  soloStageWrap.addEventListener('pointerleave', () => {
+    solo3dRig.style.transform = 'rotateX(0deg) rotateY(0deg)';
+  });
+}
+
+(function initSoloRadialVisualizer() {
+  const canvas = document.getElementById('solo-viz-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const bars = 64;
+  let phase = 0;
+
+  function draw() {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(rect.width * dpr);
+      const h = Math.floor(rect.height * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const cx = rect.width / 2;
+      const cy = rect.height / 2 - 22;
+      const baseR = Math.min(rect.width, rect.height) * 0.28;
+      phase += soloState.playing ? 0.055 * soloState.rate : 0.014;
+
+      if (soloState.orbit8dOn && pannerNode && audioCtx) {
+        orbitPhase += 0.025;
+        pannerNode.pan.setValueAtTime(Math.sin(orbitPhase) * 0.85, audioCtx.currentTime);
+      } else if (pannerNode && audioCtx) {
+        pannerNode.pan.setValueAtTime(0, audioCtx.currentTime);
+      }
+
+      const style = getComputedStyle(document.getElementById('view-solo'));
+      const cA = style.getPropertyValue('--mood-a').trim() || '#a855f7';
+      const cB = style.getPropertyValue('--mood-b').trim() || '#38f9d7';
+
+      for (let i = 0; i < bars; i++) {
+        const ang = (i / bars) * Math.PI * 2;
+        const amp = soloState.playing
+          ? 12 + Math.abs(Math.sin(phase + i * 0.45) * Math.cos(phase * 0.6 - i * 0.2)) * 34
+          : 4 + Math.sin(phase + i * 0.35) * 4;
+        const x1 = cx + Math.cos(ang) * baseR;
+        const y1 = cy + Math.sin(ang) * baseR;
+        const x2 = cx + Math.cos(ang) * (baseR + amp);
+        const y2 = cy + Math.sin(ang) * (baseR + amp);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = i % 2 === 0 ? cA : cB;
+        ctx.globalAlpha = soloState.playing ? 0.72 : 0.32;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+function applyMoodAndGenreTracks() {
+  const moodTracks = MOOD_LIBRARY[soloState.mood].tracks;
+  if (soloState.genre === 'all') {
+    soloState.tracks = [...moodTracks];
+  } else {
+    const allTracks = Object.values(MOOD_LIBRARY).flatMap((m) => m.tracks);
+    const prioritized = [
+      ...moodTracks.filter((t) => t.genre === soloState.genre),
+      ...allTracks.filter((t) => t.genre === soloState.genre && !moodTracks.includes(t)),
+    ];
+    soloState.tracks = prioritized.length ? prioritized : [...moodTracks];
+  }
+  soloState.activeIdx = 0;
+  soloState.elapsed = 0;
+}
+
+document.getElementById('mood-orbs').addEventListener('click', (e) => {
+  const orb = e.target.closest('[data-mood]');
+  if (!orb) return;
+  soloState.mood = orb.dataset.mood;
+  applyMoodAndGenreTracks();
+  if (soloState.playing) setSoloPlaying(true);
+  renderSoloPlayerUi();
+});
+
+document.getElementById('solo-genre-chips').addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-genre]');
+  if (!chip) return;
+  soloState.genre = chip.dataset.genre;
+  applyMoodAndGenreTracks();
+  if (soloState.playing) setSoloPlaying(true);
+  renderSoloPlayerUi();
+});
+
+document.getElementById('solo-play').addEventListener('click', () => setSoloPlaying(!soloState.playing));
+document.getElementById('solo-vinyl').addEventListener('click', () => setSoloPlaying(!soloState.playing));
+document.getElementById('solo-prev').addEventListener('click', () => {
+  soloState.activeIdx = (soloState.activeIdx - 1 + soloState.tracks.length) % soloState.tracks.length;
+  soloState.elapsed = 0;
+  if (soloState.playing) setSoloPlaying(true);
+  renderSoloPlayerUi();
+});
+document.getElementById('solo-next').addEventListener('click', () => {
+  soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+  soloState.elapsed = 0;
+  if (soloState.playing) setSoloPlaying(true);
+  renderSoloPlayerUi();
+});
+
+document.getElementById('solo-scrub').addEventListener('input', (e) => {
+  const track = soloState.tracks[soloState.activeIdx];
+  if (!track) return;
+  soloState.elapsed = (Number(e.target.value) / 100) * track.dur;
+  renderSoloPlayerUi();
+});
+
+document.querySelectorAll('[data-fx-rate]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    soloState.rate = Number(btn.dataset.fxRate);
+    if (soloState.playing) setSoloPlaying(true);
+    renderSoloPlayerUi();
+  });
+});
+
+document.getElementById('solo-fx-rain').addEventListener('click', () => {
+  soloState.rainOn = !soloState.rainOn;
+  toggleRainAudio(soloState.rainOn);
+  renderSoloPlayerUi();
+});
+
+document.getElementById('solo-fx-8d').addEventListener('click', () => {
+  soloState.orbit8dOn = !soloState.orbit8dOn;
+  renderSoloPlayerUi();
+});
+
+document.getElementById('solo-track-list').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-solo-track]');
+  if (!row) return;
+  soloState.activeIdx = Number(row.dataset.soloTrack);
+  soloState.elapsed = 0;
+  setSoloPlaying(true);
+});
+
+const soloSearchInputEl = document.getElementById('solo-search-input');
+let soloSearchDebounce = null;
+
+function applyLocalSoloFilter(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    applyMoodAndGenreTracks();
+    document.getElementById('solo-audius-status').textContent = 'AUDIUS-PY READY';
+    renderSoloPlayerUi();
+    return false;
+  }
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const all = Object.values(MOOD_LIBRARY).flatMap((m) => m.tracks);
+  const filtered = all.filter((t) => {
+    const text = `${t.title} ${t.artist} ${t.genre || ''}`.toLowerCase();
+    return tokens.every((tok) => text.includes(tok));
+  });
+  soloState.tracks = filtered;
+  soloState.activeIdx = 0;
+  soloState.elapsed = 0;
+  document.getElementById('solo-audius-status').textContent = filtered.length
+    ? `FILTERED (${filtered.length})`
+    : 'SEARCHING...';
+  renderSoloPlayerUi();
+  return true;
+}
+
+soloSearchInputEl.addEventListener('input', () => {
+  const q = soloSearchInputEl.value;
+  clearTimeout(soloSearchDebounce);
+  const hasQuery = applyLocalSoloFilter(q);
+  if (hasQuery) {
+    soloSearchDebounce = setTimeout(() => {
+      document.getElementById('solo-search-form').dispatchEvent(new Event('submit'));
+    }, 350);
+  }
+});
+
+document.getElementById('solo-search-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearTimeout(soloSearchDebounce);
+  const q = document.getElementById('solo-search-input').value.trim();
+  const statusEl = document.getElementById('solo-audius-status');
+  if (!q) {
+    applyMoodAndGenreTracks();
+    statusEl.textContent = 'AUDIUS-PY READY';
+    renderSoloPlayerUi();
+    return;
+  }
+  statusEl.textContent = 'QUERYING AUDIUS...';
+  try {
+    const res = await fetch(
+      `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6`
+    );
+    const json = await res.json();
+    const list = (json.data || []).map((t) => ({
+      id: t.id,
+      title: t.title || q,
+      artist: `@${t.user?.handle || 'audius'}`,
+      emoji: '🎧',
+      dur: Number(t.duration) || 195,
+      bpm: 96,
+      plays: `${t.play_count || 1200}`,
+    }));
+    if (list.length > 0) {
+      soloState.tracks = list;
+      soloState.activeIdx = 0;
+      soloState.elapsed = 0;
+      statusEl.textContent = `AUDIUS LIVE (${list.length})`;
+      renderSoloPlayerUi();
+      return;
+    }
+  } catch {
+    // Fallback to local mood match if offline or CORS restricted
+  }
+  const all = Object.values(MOOD_LIBRARY).flatMap((m) => m.tracks);
+  const filtered = all.filter(
+    (t) => t.title.toLowerCase().includes(q.toLowerCase()) || t.artist.toLowerCase().includes(q.toLowerCase())
+  );
+  soloState.tracks = filtered.length ? filtered : [{ id: 'aud-custom', title: q, artist: '@audius.search', emoji: '✨', dur: 192, bpm: 95, plays: 'LIVE' }];
+  soloState.activeIdx = 0;
+  soloState.elapsed = 0;
+  statusEl.textContent = 'AUDIUS-PY MATCH';
+  renderSoloPlayerUi();
+});
+
+renderSoloPlayerUi();
 render();

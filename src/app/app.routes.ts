@@ -20,6 +20,12 @@ export const routes: Routes = [
       import('./features/topic-rooms/topic-rooms.component').then((m) => m.TopicRoomsComponent),
   },
   {
+    path: 'solo',
+    title: 'peerstream · after hours',
+    loadComponent: () =>
+      import('./features/solo-date/solo-date.component').then((m) => m.SoloDateComponent),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

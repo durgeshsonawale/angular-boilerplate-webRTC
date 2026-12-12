@@ -1,0 +1,247 @@
+<main
+  class="solo-sanctuary"
+  [class.is-playing]="isPlaying()"
+  [class.is-buffering]="isBuffering()"
+  [style.--mood-a]="activeMood().accent_a"
+  [style.--mood-b]="activeMood().accent_b"
+  [style.--spin-dur]="spinDuration()"
+>
+  <header class="solo-topbar">
+    <div class="solo-title-group">
+      <span class="mono solo-eyebrow">AFTER HOURS // SOLO DATE RITUAL</span>
+      <span class="mini-tag mono">
+        {{
+          isBuffering()
+            ? 'BUFFERING STREAM...'
+            : isLoading()
+              ? 'FETCHING YTMUSIC...'
+              : dataSource() === 'ytmusicapi'
+                ? 'YTMUSICAPI LIVE'
+                : 'YTMUSICAPI READY'
+        }}
+      </span>
+    </div>
+
+    <div class="mood-orbs" role="tablist" aria-label="Choose your mood">
+      @for (mood of moods(); track mood.id) {
+        <button
+          type="button"
+          class="mood-orb"
+          [class.is-active]="selectedMood() === mood.id"
+          (click)="selectMood(mood.id)"
+        >
+          <span class="mood-orb__dot" [style.background]="mood.accent_a"></span>
+          {{ mood.label }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="solo-workspace">
+    <!-- Left: 3D Perspective Vinyl Deck & Radial Spectrum -->
+    <section
+      class="solo-3d-stage"
+      aria-label="3D solo date player"
+      (pointermove)="onStagePointerMove($event)"
+      (pointerleave)="onStagePointerLeave()"
+    >
+      <div class="solo-3d-rig" [style.transform]="stageTiltTransform()">
+        <canvas #vizCanvas class="solo-viz-canvas" aria-hidden="true"></canvas>
+
+        <div class="gyro-ring gyro-ring--a" aria-hidden="true"></div>
+        <div class="gyro-ring gyro-ring--b" aria-hidden="true"></div>
+
+        <div
+          class="vinyl-disc"
+          role="button"
+          tabindex="0"
+          aria-label="Toggle playback"
+          (click)="togglePlay()"
+          (keydown.enter)="togglePlay()"
+          (keydown.space)="$event.preventDefault(); togglePlay()"
+        >
+          <div class="vinyl-grooves"></div>
+          <div class="vinyl-sheen"></div>
+          <div class="vinyl-core">
+            @if (currentTrack().thumbnail_url) {
+              <img [src]="currentTrack().thumbnail_url" [alt]="currentTrack().title" />
+            } @else {
+              <span class="vinyl-core__emoji">{{ currentTrack().emoji }}</span>
+            }
+            <span class="vinyl-spindle"></span>
+          </div>
+        </div>
+
+        <div class="tonearm" aria-hidden="true">
+          <span class="tonearm__pivot"></span>
+          <span class="tonearm__arm"></span>
+          <span class="tonearm__head"></span>
+        </div>
+
+        <div class="solo-float-meta">
+          <span class="mono solo-mood-badge">
+            {{ activeMood().label.toUpperCase() }} // {{ activeMood().bpm_label }} · {{ playbackRate() }}×
+          </span>
+          <h2>{{ currentTrack().title }}</h2>
+          <p>{{ currentTrack().artist }} · {{ currentTrack().genre }}</p>
+        </div>
+      </div>
+
+      <!-- Playback & Real-Time Audio Playground Controls -->
+      <div class="solo-controls-deck">
+        <div class="solo-progress-row">
+          <span class="mono">{{ formatDuration(elapsedSeconds()) }}</span>
+          <input
+            type="range"
+            class="solo-scrub"
+            min="0"
+            max="100"
+            step="0.1"
+            [value]="progressPercent()"
+            aria-label="Seek track position"
+            (input)="onScrub($event)"
+          />
+          <span class="mono">{{ formatDuration(effectiveDurationSeconds()) }}</span>
+        </div>
+
+        <div class="solo-transport-row">
+          <div class="solo-play-btns">
+            <button type="button" class="dock-btn" aria-label="Previous track" (click)="prevTrack()">
+              ⏮
+            </button>
+            <button type="button" class="dock-btn dock-btn--lime" (click)="togglePlay()">
+              {{ isPlaying() ? '❚❚ pause vibe' : '▶ play vibe' }}
+            </button>
+            <button type="button" class="dock-btn" aria-label="Next track" (click)="nextTrack()">
+              ⏭
+            </button>
+          </div>
+
+          <div class="fx-strip" aria-label="Play around sound effects">
+            <button
+              type="button"
+              class="fx-pill"
+              [class.is-on]="playbackRate() === 0.85"
+              (click)="setRate(0.85)"
+            >
+              0.85× slowed
+            </button>
+            <button
+              type="button"
+              class="fx-pill"
+              [class.is-on]="playbackRate() === 1"
+              (click)="setRate(1)"
+            >
+              1.0× pure
+            </button>
+            <button
+              type="button"
+              class="fx-pill"
+              [class.is-on]="playbackRate() === 1.15"
+              (click)="setRate(1.15)"
+            >
+              1.15× boost
+            </button>
+            <button
+              type="button"
+              class="fx-pill"
+              [class.is-on]="isRainOn()"
+              (click)="toggleRain()"
+            >
+              🌧 rain
+            </button>
+            <button
+              type="button"
+              class="fx-pill"
+              [class.is-on]="is8dOn()"
+              (click)="toggle8d()"
+            >
+              🎧 8d orbit
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: ytmusicapi Catalog + Genres + Date Intention -->
+    <aside class="solo-queue-panel" aria-label="YouTube Music catalog">
+      <div class="solo-whisper-card">
+        <span class="mono whisper-kicker">SOLO DATE INTENTION //</span>
+        <input
+          type="text"
+          class="whisper-input"
+          [value]="dateNote()"
+          maxlength="72"
+          aria-label="Solo date mood note"
+          (input)="onDateNoteInput($event)"
+        />
+      </div>
+
+      <form class="solo-search-form" (submit)="onSearchSubmit($event)">
+        <input
+          type="search"
+          class="pill-input"
+          [value]="searchDraft()"
+          placeholder="search songs on youtube music..."
+          maxlength="48"
+          aria-label="Search YouTube Music"
+          (input)="onSearchInput($event)"
+        />
+        <button type="submit" class="send-circle" aria-label="Search tracks">⌕</button>
+      </form>
+
+      <div class="genre-bar" role="group" aria-label="Filter by genre">
+        @for (genre of genres(); track genre) {
+          <button
+            type="button"
+            class="genre-chip"
+            [class.is-on]="selectedGenre() === genre"
+            (click)="selectGenre(genre)"
+          >
+            {{ genre }}
+          </button>
+        }
+      </div>
+
+      <div class="solo-queue-head">
+        <span class="mono">
+          {{ selectedGenre() === 'all' ? 'CURATED FOR MOOD' : 'GENRE // ' + selectedGenre().toUpperCase() }}
+        </span>
+        <span class="mono">{{ tracks().length }} TRACKS</span>
+      </div>
+
+      <div class="solo-track-list">
+        @for (track of tracks(); track track.video_id; let idx = $index) {
+          <button
+            type="button"
+            class="track-row"
+            [class.is-active]="track.video_id === currentTrack().video_id"
+            (click)="selectTrack(idx)"
+          >
+            <span class="track-row__art">
+              @if (track.thumbnail_url) {
+                <img [src]="track.thumbnail_url" [alt]="track.title" />
+              } @else {
+                {{ track.emoji }}
+              }
+            </span>
+            <span class="track-row__meta">
+              <span class="track-row__title">{{ track.title }}</span>
+              <span class="track-row__sub">{{ track.artist }} · {{ track.genre }}</span>
+            </span>
+            <span class="track-row__dur mono">{{ track.duration_label }}</span>
+          </button>
+        } @empty {
+          <p class="solo-empty mono">
+            {{ isLoading() ? 'searching youtube music...' : 'no matching tracks in current vibe' }}
+          </p>
+        }
+      </div>
+    </aside>
+  </div>
+
+  <!-- Hidden 1x1 YouTube IFrame Player mount for ytmusicapi playback -->
+  <div class="yt-hidden-mount" aria-hidden="true">
+    <div #ytHost></div>
+  </div>
+</main>

@@ -44,6 +44,10 @@
             <span class="tab-idx">03</span>
             rooms (4)
           </button>
+          <button id="tab-solo" type="button" class="mode-tab" data-mode="solo">
+            <span class="tab-idx">04</span>
+            after hours
+          </button>
         </nav>
 
         <label class="handle-pill" title="Display name for topic rooms">
@@ -85,6 +89,9 @@
               </button>
               <button type="button" class="dock-btn hero-cta" data-goto-mode="rooms">
                 explore 4-seat rooms
+              </button>
+              <button type="button" class="dock-btn hero-cta" data-goto-mode="solo">
+                🌙 solo date lounge
               </button>
             </div>
           </div>
@@ -535,6 +542,150 @@
           </div>
         </div>
       </main>
+
+      <!-- MODE 4: AFTER HOURS // 3D SOLO DATE AUDIUS SANCTUARY -->
+      <main id="view-solo" class="solo-sanctuary is-hidden" data-mood="night">
+        <header class="solo-topbar">
+          <div class="solo-title-group">
+            <span class="mono solo-eyebrow">AFTER HOURS // SOLO DATE RITUAL</span>
+            <span class="mini-tag mono" id="solo-audius-status">AUDIUS-PY READY</span>
+          </div>
+
+          <div class="mood-orbs" id="mood-orbs" role="tablist" aria-label="Choose your mood">
+            <button type="button" class="mood-orb is-active" data-mood="night">
+              <span class="mood-orb__dot" style="background: #a855f7"></span>
+              late night
+            </button>
+            <button type="button" class="mood-orb" data-mood="main">
+              <span class="mood-orb__dot" style="background: #ff4818"></span>
+              main character
+            </button>
+            <button type="button" class="mood-orb" data-mood="focus">
+              <span class="mood-orb__dot" style="background: #4361ee"></span>
+              soft focus
+            </button>
+            <button type="button" class="mood-orb" data-mood="rain">
+              <span class="mood-orb__dot" style="background: #ff2e63"></span>
+              rainy heart
+            </button>
+            <button type="button" class="mood-orb" data-mood="euphoria">
+              <span class="mood-orb__dot" style="background: #38f9d7"></span>
+              euphoria
+            </button>
+          </div>
+        </header>
+
+        <div class="solo-workspace">
+          <!-- Left: 3D Interactive Spatial Vinyl Deck -->
+          <section id="solo-stage-wrap" class="solo-3d-stage" aria-label="3D solo date player">
+            <div id="solo-3d-rig" class="solo-3d-rig">
+              <canvas id="solo-viz-canvas" class="solo-viz-canvas" aria-hidden="true"></canvas>
+
+              <div class="gyro-ring gyro-ring--a" aria-hidden="true"></div>
+              <div class="gyro-ring gyro-ring--b" aria-hidden="true"></div>
+
+              <div id="solo-vinyl" class="vinyl-disc" role="button" tabindex="0" aria-label="Toggle playback">
+                <div class="vinyl-grooves"></div>
+                <div class="vinyl-sheen"></div>
+                <div class="vinyl-core">
+                  <span id="solo-cover-art" class="vinyl-core__emoji">🌙</span>
+                  <span class="vinyl-spindle"></span>
+                </div>
+              </div>
+
+              <div id="solo-tonearm" class="tonearm" aria-hidden="true">
+                <span class="tonearm__pivot"></span>
+                <span class="tonearm__arm"></span>
+                <span class="tonearm__head"></span>
+              </div>
+
+              <div class="solo-float-meta">
+                <span id="solo-mood-badge" class="mono solo-mood-badge">LATE NIGHT // 84 BPM</span>
+                <h2 id="solo-track-title">midnight skyline drive</h2>
+                <p id="solo-track-artist">audius · @velvetwave</p>
+              </div>
+            </div>
+
+            <div class="solo-controls-deck">
+              <div class="solo-progress-row">
+                <span id="solo-time-now" class="mono">00:00</span>
+                <input
+                  id="solo-scrub"
+                  type="range"
+                  class="solo-scrub"
+                  min="0"
+                  max="100"
+                  value="0"
+                  aria-label="Seek track position"
+                />
+                <span id="solo-time-end" class="mono">03:24</span>
+              </div>
+
+              <div class="solo-transport-row">
+                <div class="solo-play-btns">
+                  <button id="solo-prev" type="button" class="dock-btn" aria-label="Previous track">⏮</button>
+                  <button id="solo-play" type="button" class="dock-btn dock-btn--lime solo-play-btn">
+                    ▶ play vibe
+                  </button>
+                  <button id="solo-next" type="button" class="dock-btn" aria-label="Next track">⏭</button>
+                </div>
+
+                <div class="fx-strip" aria-label="Play around sound effects">
+                  <button type="button" class="fx-pill" data-fx-rate="0.85">0.85× slowed</button>
+                  <button type="button" class="fx-pill is-on" data-fx-rate="1">1.0× pure</button>
+                  <button type="button" class="fx-pill" data-fx-rate="1.15">1.15× boost</button>
+                  <button id="solo-fx-rain" type="button" class="fx-pill">🌧 rain</button>
+                  <button id="solo-fx-8d" type="button" class="fx-pill">🎧 8d orbit</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Right: Audius-py Discovery Queue + Self-Date Intention -->
+          <aside class="solo-queue-panel" aria-label="Audius mood tracks">
+            <div class="solo-whisper-card">
+              <span class="mono whisper-kicker">SOLO DATE INTENTION //</span>
+              <input
+                id="solo-date-note"
+                type="text"
+                class="whisper-input"
+                value="no notifications · just candlelight, vinyl &amp; warm synths"
+                maxlength="72"
+                aria-label="Solo date mood note"
+              />
+            </div>
+
+            <form id="solo-search-form" class="solo-search-form">
+              <input
+                id="solo-search-input"
+                type="search"
+                class="pill-input"
+                placeholder="search audius-py catalog..."
+                maxlength="48"
+              />
+              <button type="submit" class="send-circle" aria-label="Search tracks">⌕</button>
+            </form>
+
+            <div class="genre-bar" id="solo-genre-chips" role="group" aria-label="Filter by genre">
+              <button type="button" class="genre-chip is-on" data-genre="all">all</button>
+              <button type="button" class="genre-chip" data-genre="lo-fi">lo-fi</button>
+              <button type="button" class="genre-chip" data-genre="synthwave">synthwave</button>
+              <button type="button" class="genre-chip" data-genre="r&b">r&amp;b / soul</button>
+              <button type="button" class="genre-chip" data-genre="ambient">ambient</button>
+              <button type="button" class="genre-chip" data-genre="electronic">electronic</button>
+              <button type="button" class="genre-chip" data-genre="hip-hop">hip-hop</button>
+              <button type="button" class="genre-chip" data-genre="house">house</button>
+            </div>
+
+            <div class="solo-queue-head">
+              <span class="mono" id="solo-queue-label">CURATED FOR MOOD</span>
+              <span id="solo-queue-count" class="mono">04 TRACKS</span>
+            </div>
+
+            <div id="solo-track-list" class="solo-track-list"></div>
+          </aside>
+        </div>
+      </main>
     </div>
 
     <!-- COMPACT PROTOTYPE INSPECTOR -->
@@ -542,6 +693,7 @@
       <span class="proto-pill__tag">PROTO</span>
       <button id="proto-viewport-toggle" class="proto-mini" title="Switch Desktop / Mobile preview">📱 mobile</button>
       <button id="proto-home" class="proto-mini">home</button>
+      <button id="proto-solo" class="proto-mini">solo date</button>
       <button class="proto-mini" data-proto-vibe="idle">idle</button>
       <button class="proto-mini" data-proto-vibe="searching">scanning</button>
       <button class="proto-mini" data-proto-vibe="connected">live 1:1</button>
