@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { MusicApiService } from './services/music-api.service';
+import { SoloPlayerService } from './services/solo-player.service';
 import { SoloDateComponent } from './solo-date.component';
 
 describe('SoloDateComponent', () => {
@@ -135,7 +136,7 @@ describe('SoloDateComponent', () => {
   }));
 
   it('should freeze progress bar when YouTube player buffers and sync to getCurrentTime when playing', () => {
-    const component = fixture.componentInstance as unknown as {
+    const player = TestBed.inject(SoloPlayerService) as unknown as {
       ytPlayer: {
         getPlayerState: () => number;
         getCurrentTime: () => number;
@@ -158,9 +159,9 @@ describe('SoloDateComponent', () => {
 
     let playerState = 3; // BUFFERING
     let currentTime = 42;
-    component.ytReady = true;
-    component.ytEmbedFailed = false;
-    component.ytPlayer = {
+    player.ytReady = true;
+    player.ytEmbedFailed = false;
+    player.ytPlayer = {
       getPlayerState: () => playerState,
       getCurrentTime: () => currentTime,
       getDuration: () => 245,
@@ -171,23 +172,71 @@ describe('SoloDateComponent', () => {
       setPlaybackRate: jasmine.createSpy('setPlaybackRate'),
       destroy: jasmine.createSpy('destroy'),
     };
-    component.isPlaying.set(true);
+    player.isPlaying.set(true);
 
-    component.syncFromYtPlayer();
-    expect(component.isBuffering()).toBeTrue();
-    expect(component.elapsedSeconds()).toBe(0);
-    expect(component.effectiveDurationSeconds()).toBe(245);
+    player.syncFromYtPlayer();
+    expect(player.isBuffering()).toBeTrue();
+    expect(player.elapsedSeconds()).toBe(0);
+    expect(player.effectiveDurationSeconds()).toBe(245);
 
     playerState = 1; // PLAYING
     currentTime = 43.5;
-    component.syncFromYtPlayer();
-    expect(component.isBuffering()).toBeFalse();
-    expect(component.elapsedSeconds()).toBe(43.5);
+    player.syncFromYtPlayer();
+    expect(player.isBuffering()).toBeFalse();
+    expect(player.elapsedSeconds()).toBe(43.5);
 
     playerState = 2; // PAUSED
     currentTime = 43.5;
-    component.syncFromYtPlayer();
-    expect(component.isBuffering()).toBeFalse();
-    expect(component.elapsedSeconds()).toBe(43.5);
+    player.syncFromYtPlayer();
+    expect(player.isBuffering()).toBeFalse();
+    expect(player.elapsedSeconds()).toBe(43.5);
+  });
+
+  it('should keep music playing when leaving the Solo Date tab', () => {
+    const player = TestBed.inject(SoloPlayerService) as unknown as {
+      ytPlayer: {
+        getPlayerState: () => number;
+        getCurrentTime: () => number;
+        getDuration: () => number;
+        loadVideoById: jasmine.Spy;
+        playVideo: jasmine.Spy;
+        pauseVideo: jasmine.Spy;
+        seekTo: jasmine.Spy;
+        setPlaybackRate: jasmine.Spy;
+        destroy: jasmine.Spy;
+      };
+      ytReady: boolean;
+      ytEmbedFailed: boolean;
+      isPlaying: () => boolean;
+      currentTrack: () => { video_id: string };
+    };
+    const fakePlayer = {
+      getPlayerState: () => 1,
+      getCurrentTime: () => 18,
+      getDuration: () => 198,
+      loadVideoById: jasmine.createSpy('loadVideoById'),
+      playVideo: jasmine.createSpy('playVideo'),
+      pauseVideo: jasmine.createSpy('pauseVideo'),
+      seekTo: jasmine.createSpy('seekTo'),
+      setPlaybackRate: jasmine.createSpy('setPlaybackRate'),
+      destroy: jasmine.createSpy('destroy'),
+    };
+    player.ytReady = true;
+    player.ytEmbedFailed = false;
+    player.ytPlayer = fakePlayer;
+
+    const el = fixture.nativeElement as HTMLElement;
+    const playBtn = el.querySelector<HTMLButtonElement>('.solo-play-btns .dock-btn--lime');
+    playBtn?.click();
+    fixture.detectChanges();
+    expect(player.isPlaying()).toBeTrue();
+
+    // Simulate navigating to another tab (destroys SoloDateComponent)
+    fixture.destroy();
+
+    expect(player.isPlaying()).toBeTrue();
+    expect(player.currentTrack().video_id).toBe('abc123');
+    expect(fakePlayer.pauseVideo).not.toHaveBeenCalled();
+    expect(fakePlayer.destroy).not.toHaveBeenCalled();
   });
 });

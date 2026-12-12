@@ -34,6 +34,9 @@
     <a class="mode-tab" routerLink="/solo" routerLinkActive="is-active">
       <span class="tab-idx">04</span>
       after hours
+      @if (isMusicPlaying()) {
+        <span class="tab-note" aria-label="Music playing">♪</span>
+      }
     </a>
   </nav>
 

@@ -185,14 +185,6 @@
   background: color-mix(in srgb, var(--mood-a) 35%, rgb(10 12 22 / 0.65));
 }
 
-.yt-hidden-mount {
-  position: fixed;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
 @media (max-width: 960px) {
   .solo-workspace {
     grid-template-columns: minmax(0, 1fr);
