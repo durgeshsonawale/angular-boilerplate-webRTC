@@ -1,67 +1,74 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+
 import { HomeComponent } from './home.component';
 
 describe('HomeComponent', () => {
-  let httpTesting: HttpTestingController;
+  let fixture: ComponentFixture<HomeComponent>;
+  let router: Router;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HomeComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-    httpTesting = TestBed.inject(HttpTestingController);
+
+    router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
   });
 
-  afterEach(() => {
-    httpTesting.verify();
+  it('should render editorial headline, viewfinder mascot, marquee, and mode portals', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.display-headline')?.textContent).toContain('STREAM.');
+    expect(el.querySelector('.viewfinder-art svg')).toBeTruthy();
+    expect(el.querySelector('.vibe-marquee__track')).toBeTruthy();
+
+    const portals = Array.from(el.querySelectorAll<HTMLAnchorElement>('.portal-card'));
+    expect(portals.length).toBe(2);
+    expect(portals[0].getAttribute('href')).toBe('/chat');
+    expect(portals[1].getAttribute('href')).toBe('/rooms');
   });
 
-  it('should render lobby heading, show live online count, and navigate with tags', () => {
-    const router = TestBed.inject(Router);
-    const navigateSpy = spyOn(router, 'navigate').and.resolveTo(true);
+  it('should update viewfinder 3D tilt transform on pointer move', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const hero = el.querySelector<HTMLElement>('.editorial-hero');
+    const stage = el.querySelector<HTMLElement>('.viewfinder-stage');
+    expect(hero).toBeTruthy();
+    expect(stage).toBeTruthy();
+    if (!hero || !stage) {
+      return;
+    }
 
-    const fixture = TestBed.createComponent(HomeComponent);
-    fixture.detectChanges();
-
-    const statsReq = httpTesting.expectOne((req) => req.url.endsWith('/api/stats'));
-    statsReq.flush({ online_count: 5, waiting_count: 2 });
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain(
-      'Talk to Strangers Over Direct Video'
-    );
-    expect(compiled.querySelector('.live-pill')?.textContent).toContain('5 ready for call');
-
-    const input = compiled.querySelector('input') as HTMLInputElement;
-    input.value = 'angular, webrtc';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    const form = compiled.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-
-    expect(navigateSpy).toHaveBeenCalledWith(['/chat'], {
-      queryParams: { tags: 'angular,webrtc' },
+    spyOn(hero, 'getBoundingClientRect').and.returnValue({
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 200,
+      right: 400,
+      bottom: 200,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
     });
-  });
 
-  it('should redirect to /rooms when opened with a ?room= invite query param', () => {
-    const router = TestBed.inject(Router);
-    const navigateSpy = spyOn(router, 'navigate').and.resolveTo(true);
-
-    const fixture = TestBed.createComponent(HomeComponent);
-    fixture.componentRef.setInput('room', 'rm-abc123');
+    hero.dispatchEvent(new PointerEvent('pointermove', { clientX: 350, clientY: 50 }));
     fixture.detectChanges();
 
-    const statsReq = httpTesting.expectOne((req) => req.url.endsWith('/api/stats'));
-    statsReq.flush({ online_count: 1, waiting_count: 0 });
+    expect(stage.style.transform).toContain('rotateY(');
+    expect(stage.style.transform).not.toContain('rotateY(0.00deg)');
+  });
+
+  it('should forward ?room= invite query params to /rooms', () => {
+    const navigateSpy = spyOn(router, 'navigate').and.resolveTo(true);
+
+    fixture.componentRef.setInput('room', 'rm-invite1');
+    fixture.detectChanges();
 
     expect(navigateSpy).toHaveBeenCalledWith(['/rooms'], {
-      queryParams: { room: 'rm-abc123' },
+      queryParams: { room: 'rm-invite1' },
       replaceUrl: true,
     });
   });

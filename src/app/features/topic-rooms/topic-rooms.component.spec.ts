@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
@@ -32,6 +34,7 @@ describe('TopicRoomsComponent', () => {
     roomError: ReturnType<typeof signal<string | null>>;
     isConnecting: ReturnType<typeof signal<boolean>>;
     isScreenSharing: ReturnType<typeof signal<boolean>>;
+    screenStream: ReturnType<typeof signal<MediaStream | null>>;
     isHandRaised: ReturnType<typeof signal<boolean>>;
     joinRoom: jasmine.Spy;
     sendChat: jasmine.Spy;
@@ -52,8 +55,8 @@ describe('TopicRoomsComponent', () => {
       participants: [
         {
           peer_id: 'p1',
-          name: 'Aarav',
-          initials: 'AK',
+          name: 'aria',
+          initials: 'AR',
           host: true,
           muted: false,
           cam_on: true,
@@ -62,8 +65,8 @@ describe('TopicRoomsComponent', () => {
         },
         {
           peer_id: 'p2',
-          name: 'Maya',
-          initials: 'MR',
+          name: 'kai',
+          initials: 'KA',
           host: false,
           muted: true,
           cam_on: true,
@@ -109,6 +112,7 @@ describe('TopicRoomsComponent', () => {
       roomError: signal<string | null>(null),
       isConnecting: signal(false),
       isScreenSharing: signal(false),
+      screenStream: signal<MediaStream | null>(null),
       isHandRaised: signal(false),
       joinRoom: jasmine.createSpy('joinRoom'),
       sendChat: jasmine.createSpy('sendChat'),
@@ -120,7 +124,11 @@ describe('TopicRoomsComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [TopicRoomsComponent],
-      providers: [{ provide: RoomsApiService, useValue: mockRoomsApi }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: RoomsApiService, useValue: mockRoomsApi },
+      ],
     })
       .overrideComponent(TopicRoomsComponent, {
         set: {
@@ -133,20 +141,18 @@ describe('TopicRoomsComponent', () => {
       .compileComponents();
   });
 
-  it('should list public rooms, disable full rooms, and render active 4-seat group view', () => {
+  it('should list bento rooms, disable full rooms, and render full-screen 4-seat view with overlay chat', () => {
     const fixture = TestBed.createComponent(TopicRoomsComponent);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const cards = compiled.querySelectorAll('.room-card');
-    expect(cards.length).toBe(2);
+    expect(compiled.querySelectorAll('.bento-room').length).toBe(2);
 
-    const joinButtons = compiled.querySelectorAll('.room-card button');
+    const joinButtons = compiled.querySelectorAll('.bento-room button');
     expect((joinButtons[0] as HTMLButtonElement).disabled).toBeFalse();
     expect((joinButtons[1] as HTMLButtonElement).disabled).toBeTrue();
-    expect(joinButtons[1].textContent).toContain('Room Full');
+    expect(joinButtons[1].textContent).toContain('full');
 
-    // Simulate active room joined with 1 remote peer -> 2 occupied + 2 open seats
     mockMeshService.activeRoom.set({
       id: 'rm-abc123',
       topic: 'Angular + WebRTC Mesh',
@@ -160,8 +166,8 @@ describe('TopicRoomsComponent', () => {
     mockMeshService.peers.set([
       {
         peer_id: 'p2',
-        name: 'Maya',
-        initials: 'MR',
+        name: 'kai',
+        initials: 'KA',
         host: false,
         muted: true,
         cam_on: true,
@@ -169,11 +175,33 @@ describe('TopicRoomsComponent', () => {
         screen_sharing: false,
       },
     ]);
+    mockMeshService.messages.set([
+      { id: 'm1', sender: 'peer', senderName: 'kai', text: 'hey room!', timestamp: 'now' },
+    ]);
     fixture.detectChanges();
 
     expect(compiled.querySelectorAll('app-peer-tile').length).toBe(2);
     expect(compiled.querySelectorAll('.open-seat-tile').length).toBe(2);
-    expect(compiled.textContent).toContain('2 / 4 participants');
+    expect(compiled.querySelector('.chat-toast-overlay')?.textContent).toContain('hey room!');
+
+    // Sending via bottom horizontal composer delegates to meshRoom.sendChat
+    const inlineInput = compiled.querySelector('.room-inline-input') as HTMLInputElement;
+    inlineInput.value = 'welcome!';
+    inlineInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const composer = compiled.querySelector('.room-inline-composer') as HTMLFormElement;
+    composer.dispatchEvent(new Event('submit'));
+    expect(mockMeshService.sendChat).toHaveBeenCalledWith('welcome!');
+
+    // Opening history popup hides live toast overlay and renders full popup
+    const buttons = compiled.querySelectorAll('.room-dock button');
+    const historyBtn = buttons[buttons.length - 1] as HTMLButtonElement;
+    historyBtn.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.room-chat-popup')).toBeTruthy();
+    expect(compiled.querySelector('.chat-toast-overlay')).toBeNull();
   });
 
   it('should create a room with topic and tags', () => {
@@ -190,7 +218,7 @@ describe('TopicRoomsComponent', () => {
     tagsInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    const form = compiled.querySelector('.create-room-form') as HTMLFormElement;
+    const form = compiled.querySelector('.room-creator-bar') as HTMLFormElement;
     form.dispatchEvent(new Event('submit'));
 
     expect(mockRoomsApi.createRoom).toHaveBeenCalledWith({
@@ -199,5 +227,36 @@ describe('TopicRoomsComponent', () => {
       max_participants: 4,
       visibility: 'public',
     });
+  });
+
+  it('should switch to Microsoft Teams spotlight layout with all members on the right during screen share', () => {
+    const fixture = TestBed.createComponent(TopicRoomsComponent);
+    mockMeshService.activeRoom.set({
+      id: 'rm-abc123',
+      topic: 'Code Pairing',
+      tags: ['angular'],
+      max_participants: 4,
+      visibility: 'public',
+      participant_count: 2,
+      participants: [],
+    });
+    mockMeshService.peers.set([
+      {
+        peer_id: 'p2',
+        name: 'kai',
+        initials: 'KA',
+        host: false,
+        muted: false,
+        cam_on: true,
+        hand_raised: false,
+        screen_sharing: true,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.group-grid.is-presenting')).toBeTruthy();
+    expect(compiled.querySelector('.screen-spotlight')?.textContent).toContain('PRESENTING · kai');
+    expect(compiled.querySelectorAll('.members-rail app-peer-tile').length).toBe(2);
   });
 });

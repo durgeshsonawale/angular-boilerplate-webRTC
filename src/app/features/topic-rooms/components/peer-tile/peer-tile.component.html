@@ -1,8 +1,8 @@
-<div class="peer-tile" [class.peer-tile--screen]="isScreenSharing()">
+<div class="group-tile" [class.group-tile--active]="isScreenSharing()">
   <video
     #videoEl
-    class="peer-tile__video"
-    [class.peer-tile__video--local]="isLocal() && !isScreenSharing()"
+    class="group-tile__video"
+    [class.group-tile__video--local]="isLocal() && !isScreenSharing()"
     [class.is-hidden]="!showVideo()"
     autoplay
     playsinline
@@ -10,33 +10,31 @@
   ></video>
 
   @if (!showVideo()) {
-    <div class="peer-tile__fallback">
-      <div class="peer-tile__avatar">{{ initials() }}</div>
-      <span class="peer-tile__status">
-        {{ isCameraOn() ? 'Connecting video...' : 'Camera Off' }}
+    <div class="group-tile__fallback">
+      <div class="group-tile__ring">{{ initials() }}</div>
+      <span class="group-tile__state">
+        {{ isCameraOn() ? 'connecting...' : 'cam off' }}
       </span>
     </div>
   }
 
-  <div class="tile-hud-top">
+  <div class="tile-bar tile-bar--top">
     @if (isHost()) {
-      <span class="tile-pill tile-pill--host">Host</span>
+      <span class="mini-tag mini-tag--lime">★ host</span>
     } @else {
       <span></span>
     }
     @if (isScreenSharing()) {
-      <span class="tile-pill tile-pill--screen">Sharing Screen</span>
+      <span class="mini-tag mini-tag--lime">sharing</span>
     } @else if (isHandRaised()) {
-      <span class="tile-pill tile-pill--hand">Hand Raised</span>
+      <span class="mini-tag mini-tag--hand">✋ hand</span>
     }
   </div>
 
-  <div class="tile-hud-bottom">
-    <span class="tile-pill">{{ isLocal() ? name() + ' (You)' : name() }}</span>
-    @if (isMuted()) {
-      <span class="tile-pill tile-pill--muted">Muted</span>
-    } @else {
-      <span class="tile-pill">Mic On</span>
-    }
+  <div class="tile-bar tile-bar--bot">
+    <span class="mini-tag">{{ isLocal() ? name() + ' (you)' : name() }}</span>
+    <span class="mini-tag" [class.mini-tag--danger]="isMuted()">
+      {{ isMuted() ? 'muted' : 'live' }}
+    </span>
   </div>
 </div>

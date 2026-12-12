@@ -30,6 +30,7 @@ export class MeshRoomService implements OnDestroy {
   readonly roomError = signal<string | null>(null);
   readonly isConnecting = signal(false);
   readonly isScreenSharing = signal(false);
+  readonly screenStream = signal<MediaStream | null>(null);
   readonly isHandRaised = signal(false);
 
   private socket: WebSocket | null = null;
@@ -37,7 +38,6 @@ export class MeshRoomService implements OnDestroy {
   private pendingCandidates = new Map<string, RTCIceCandidateInit[]>();
   private iceServersCache: RTCIceServer[] | null = null;
   private currentLocalStream: MediaStream | null = null;
-  private screenStream: MediaStream | null = null;
   private currentMuted = false;
   private currentCamOn = true;
   private messageCounter = 0;
@@ -112,7 +112,8 @@ export class MeshRoomService implements OnDestroy {
 
     if (localStream) {
       const audioTrack = localStream.getAudioTracks()[0] ?? null;
-      const videoTrack = this.screenStream?.getVideoTracks()[0] ?? localStream.getVideoTracks()[0] ?? null;
+      const videoTrack =
+        this.screenStream()?.getVideoTracks()[0] ?? localStream.getVideoTracks()[0] ?? null;
       await this.replaceTracksOnAllPeers(audioTrack, videoTrack);
     }
 
@@ -137,7 +138,7 @@ export class MeshRoomService implements OnDestroy {
         return;
       }
 
-      this.screenStream = stream;
+      this.screenStream.set(stream);
       this.isScreenSharing.set(true);
       screenTrack.onended = () => {
         void this.stopScreenShare();
@@ -170,12 +171,13 @@ export class MeshRoomService implements OnDestroy {
   }
 
   private async stopScreenShare(): Promise<void> {
-    if (this.screenStream) {
-      for (const track of this.screenStream.getTracks()) {
+    const activeScreen = this.screenStream();
+    if (activeScreen) {
+      for (const track of activeScreen.getTracks()) {
         track.onended = null;
         track.stop();
       }
-      this.screenStream = null;
+      this.screenStream.set(null);
     }
     this.isScreenSharing.set(false);
     const audioTrack = this.currentLocalStream?.getAudioTracks()[0] ?? null;
@@ -317,8 +319,9 @@ export class MeshRoomService implements OnDestroy {
     const pc = new RTCPeerConnection({ iceServers });
     this.peerConnections.set(remotePeerId, pc);
 
+    const activeScreen = this.screenStream();
     const activeVideoTrack =
-      this.screenStream?.getVideoTracks()[0] ?? this.currentLocalStream?.getVideoTracks()[0] ?? null;
+      activeScreen?.getVideoTracks()[0] ?? this.currentLocalStream?.getVideoTracks()[0] ?? null;
     const activeAudioTrack = this.currentLocalStream?.getAudioTracks()[0] ?? null;
 
     if (activeAudioTrack && this.currentLocalStream) {
@@ -328,7 +331,7 @@ export class MeshRoomService implements OnDestroy {
     }
 
     if (activeVideoTrack) {
-      const ownerStream = this.screenStream ?? this.currentLocalStream;
+      const ownerStream = activeScreen ?? this.currentLocalStream;
       if (ownerStream) {
         pc.addTrack(activeVideoTrack, ownerStream);
       }
@@ -415,12 +418,13 @@ export class MeshRoomService implements OnDestroy {
     for (const peerId of [...this.peerConnections.keys()]) {
       this.closePeer(peerId);
     }
-    if (this.screenStream) {
-      for (const track of this.screenStream.getTracks()) {
+    const activeScreen = this.screenStream();
+    if (activeScreen) {
+      for (const track of activeScreen.getTracks()) {
         track.onended = null;
         track.stop();
       }
-      this.screenStream = null;
+      this.screenStream.set(null);
     }
     this.activeRoom.set(null);
     this.selfPeerId.set(null);

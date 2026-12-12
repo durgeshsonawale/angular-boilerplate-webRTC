@@ -17,7 +17,7 @@ describe('ChatPanelComponent', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const input = compiled.querySelector('.chat-input') as HTMLInputElement;
+    const input = compiled.querySelector('.pill-input') as HTMLInputElement;
     expect(input.disabled).toBeTrue();
 
     componentRef.setInput('callStatus', 'connected');
@@ -31,11 +31,15 @@ describe('ChatPanelComponent', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    const form = compiled.querySelector('.chat-panel__composer') as HTMLFormElement;
+    const form = compiled.querySelector('.chat-drawer__form') as HTMLFormElement;
     form.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
 
     expect(emitted).toEqual(['Hello stranger!']);
     expect(input.value).toBe('');
+
+    const reactBtn = compiled.querySelector('.react-chip') as HTMLButtonElement;
+    reactBtn.click();
+    expect(emitted.length).toBe(2);
   });
 });

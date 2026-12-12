@@ -1,12 +1,5 @@
-<div class="app-shell">
+<app-ambient-canvas />
+<div class="app-frame">
   <app-navbar />
-  <main class="app-main container">
-    <router-outlet />
-  </main>
-  <footer class="app-footer">
-    <div class="container app-footer__inner">
-      <span>PeerStream · Serverless P2P Video Chat</span>
-      <span class="app-footer__note">WebRTC peer-to-peer media · No video stored on servers</span>
-    </div>
-  </footer>
+  <router-outlet />
 </div>

@@ -6,9 +6,12 @@ import {
   effect,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { CallStatus } from '../../models/video-chat.models';
+
+const PRESET_VIBES = ['late night', 'coding', 'lofi', 'gaming', 'design'];
 
 @Component({
   selector: 'app-video-stage',
@@ -18,29 +21,62 @@ import { CallStatus } from '../../models/video-chat.models';
 })
 export class VideoStageComponent {
   readonly callStatus = input.required<CallStatus>();
+  readonly callElapsedSeconds = input<number>(0);
   readonly localStream = input<MediaStream | null>(null);
   readonly remoteStream = input<MediaStream | null>(null);
   readonly isAudioEnabled = input<boolean>(true);
   readonly isVideoEnabled = input<boolean>(true);
   readonly mediaError = input<string | null>(null);
+  readonly interests = input<readonly string[]>([]);
   readonly sharedInterests = input<readonly string[]>([]);
+  readonly isInSession = input<boolean>(false);
 
   readonly requestCamera = output<void>();
+  readonly startOrNext = output<void>();
+  readonly stopChat = output<void>();
+  readonly toggleAudio = output<void>();
+  readonly toggleVideo = output<void>();
+  readonly toggleInterest = output<string>();
+  readonly addInterest = output<string>();
+  readonly removeInterest = output<string>();
 
   private readonly localVideoRef = viewChild<ElementRef<HTMLVideoElement>>('localVideo');
   private readonly remoteVideoRef = viewChild<ElementRef<HTMLVideoElement>>('remoteVideo');
 
+  protected readonly vibeDraft = signal('');
+
   protected readonly statusLabel = computed(() => {
     switch (this.callStatus()) {
       case 'idle':
-        return 'Ready to connect';
+        return 'ready';
       case 'searching':
-        return 'Searching for a stranger...';
-      case 'connected':
-        return 'Connected · P2P';
+        return 'scanning...';
+      case 'connected': {
+        const sec = this.callElapsedSeconds();
+        const mins = String(Math.floor(sec / 60)).padStart(2, '0');
+        const rem = String(sec % 60).padStart(2, '0');
+        return `live · ${mins}:${rem}`;
+      }
       case 'disconnected':
-        return 'Chat ended';
+        return 'ended';
     }
+  });
+
+  protected readonly primaryActionLabel = computed(() => {
+    switch (this.callStatus()) {
+      case 'idle':
+      case 'disconnected':
+        return 'start vibe';
+      case 'searching':
+        return 'scanning...';
+      case 'connected':
+        return 'next →';
+    }
+  });
+
+  protected readonly visibleVibes = computed(() => {
+    const merged = [...new Set([...this.interests(), ...PRESET_VIBES])];
+    return merged.slice(0, 6);
   });
 
   protected readonly showLocalVideo = computed(
@@ -68,7 +104,21 @@ export class VideoStageComponent {
     });
   }
 
-  protected onRequestCamera(): void {
-    this.requestCamera.emit();
+  protected isSelectedVibe(tag: string): boolean {
+    return this.interests().includes(tag);
+  }
+
+  protected onVibeInput(event: Event): void {
+    this.vibeDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onSubmitVibe(event: Event): void {
+    event.preventDefault();
+    const cleaned = this.vibeDraft().trim();
+    if (!cleaned) {
+      return;
+    }
+    this.addInterest.emit(cleaned);
+    this.vibeDraft.set('');
   }
 }

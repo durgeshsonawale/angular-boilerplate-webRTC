@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   effect,
@@ -9,6 +10,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { PresenceStateService } from '../../core/services/presence-state.service';
 import { ChatPanelComponent } from './components/chat-panel/chat-panel.component';
 import { VideoStageComponent } from './components/video-stage/video-stage.component';
 import {
@@ -33,47 +36,47 @@ import { WebRtcPeerService } from './services/webrtc-peer.service';
   },
 })
 export class VideoChatComponent implements OnInit {
-  /** Query parameter `?tags=tech,music` bound via withComponentInputBinding(). */
+  /** Optional query parameter `?tags=tech,music` bound via withComponentInputBinding(). */
   readonly tags = input<string>();
+  /** Optional room invite query param `/?room=rm-xxxx` forwarded to Topic Rooms. */
+  readonly room = input<string>();
 
+  private readonly router = inject(Router);
+  private readonly presence = inject(PresenceStateService);
   private readonly localMedia = inject(LocalMediaService);
   private readonly signaling = inject(SignalingService);
   private readonly webRtc = inject(WebRtcPeerService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly callStatus = signal<CallStatus>('idle');
+  protected readonly callElapsedSeconds = signal(0);
   protected readonly messages = signal<ChatMessage[]>([]);
   protected readonly interests = signal<string[]>([]);
   protected readonly sharedInterests = signal<string[]>([]);
-  protected readonly interestDraft = signal('');
-  protected readonly onlineCount = signal(0);
-  protected readonly waitingCount = signal(0);
 
   protected readonly localStream = this.localMedia.stream;
   protected readonly remoteStream = this.webRtc.remoteStream;
   protected readonly isAudioEnabled = this.localMedia.isAudioEnabled;
   protected readonly isVideoEnabled = this.localMedia.isVideoEnabled;
   protected readonly mediaError = this.localMedia.errorMessage;
-  protected readonly signalingState = this.signaling.connectionState;
-
-  protected readonly primaryActionLabel = computed(() => {
-    switch (this.callStatus()) {
-      case 'idle':
-      case 'disconnected':
-        return 'Start Chat';
-      case 'searching':
-        return 'Searching...';
-      case 'connected':
-        return 'Next Stranger';
-    }
-  });
-
   protected readonly isInSession = computed(
     () => this.callStatus() === 'searching' || this.callStatus() === 'connected'
   );
 
   private messageCounter = 0;
+  private timerId: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
+    effect(() => {
+      const roomId = this.room()?.trim();
+      if (roomId) {
+        void this.router.navigate(['/rooms'], {
+          queryParams: { room: roomId },
+          replaceUrl: true,
+        });
+      }
+    });
+
     effect(() => {
       const rawTags = this.tags();
       if (!rawTags) {
@@ -101,7 +104,7 @@ export class VideoChatComponent implements OnInit {
           ...prev,
           this.createMessage(
             'system',
-            'Peer-to-peer connection failed. A TURN server may be required on this network.'
+            'p2p connection failed — a TURN server may be needed on this network.'
           ),
         ]);
       }
@@ -116,6 +119,8 @@ export class VideoChatComponent implements OnInit {
       .subscribe((candidate) =>
         this.signaling.sendIfConnected({ type: 'ice_candidate', candidate })
       );
+
+    this.destroyRef.onDestroy(() => this.stopTimer());
   }
 
   ngOnInit(): void {
@@ -148,17 +153,17 @@ export class VideoChatComponent implements OnInit {
       return;
     }
 
+    this.stopTimer();
     this.webRtc.closePeerConnection();
     this.sharedInterests.set([]);
     this.callStatus.set('searching');
-    this.messages.set([
-      this.createMessage('system', 'Looking for a random peer to connect with...'),
-    ]);
+    this.messages.set([this.createMessage('system', 'scanning for matching vibe...')]);
 
     void this.sendJoinRequest();
   }
 
   protected stopChat(): void {
+    this.stopTimer();
     this.webRtc.closePeerConnection();
     this.sharedInterests.set([]);
     this.signaling.sendIfConnected({ type: 'leave' });
@@ -170,7 +175,7 @@ export class VideoChatComponent implements OnInit {
     this.callStatus.set('disconnected');
     this.messages.update((prev) => [
       ...prev,
-      this.createMessage('system', 'You disconnected from the chat.'),
+      this.createMessage('system', 'call ended · tap start for next'),
     ]);
   }
 
@@ -182,14 +187,24 @@ export class VideoChatComponent implements OnInit {
     this.signaling.sendIfConnected({ type: 'chat', text });
   }
 
-  protected onInterestInput(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.interestDraft.set(target.value);
+  protected onToggleInterest(tag: string): void {
+    const cleaned = tag.trim().toLowerCase().replace(/^#/, '').replace(/,/g, '');
+    if (!cleaned) {
+      return;
+    }
+    this.interests.update((current) => {
+      if (current.includes(cleaned)) {
+        return current.filter((item) => item !== cleaned);
+      }
+      if (current.length >= 8) {
+        return current;
+      }
+      return [...current, cleaned];
+    });
   }
 
-  protected addInterest(event: Event): void {
-    event.preventDefault();
-    const cleaned = this.interestDraft().trim().toLowerCase().replace(/,/g, '');
+  protected onAddInterest(tag: string): void {
+    const cleaned = tag.trim().toLowerCase().replace(/^#/, '').replace(/,/g, '');
     if (!cleaned) {
       return;
     }
@@ -199,10 +214,9 @@ export class VideoChatComponent implements OnInit {
       }
       return [...current, cleaned];
     });
-    this.interestDraft.set('');
   }
 
-  protected removeInterest(tag: string): void {
+  protected onRemoveInterest(tag: string): void {
     this.interests.update((current) => current.filter((item) => item !== tag));
   }
 
@@ -213,10 +227,7 @@ export class VideoChatComponent implements OnInit {
       this.callStatus.set('disconnected');
       this.messages.update((prev) => [
         ...prev,
-        this.createMessage(
-          'system',
-          'Unable to connect to signaling server. Make sure FastAPI is running on port 8080.'
-        ),
+        this.createMessage('system', 'unable to connect to signaling server on port 8080.'),
       ]);
     }
   }
@@ -224,16 +235,18 @@ export class VideoChatComponent implements OnInit {
   private async handleSignalingMessage(message: ServerSignalingMessage): Promise<void> {
     switch (message.type) {
       case 'searching':
+        this.stopTimer();
         this.callStatus.set('searching');
         return;
 
       case 'matched': {
         this.callStatus.set('connected');
+        this.startTimer();
         this.sharedInterests.set(message.shared_interests);
         const topicNote =
           message.shared_interests.length > 0
-            ? `Shared interests: ${message.shared_interests.join(', ')}.`
-            : 'You are now chatting with a random stranger.';
+            ? `matched on ${message.shared_interests.map((tag) => `#${tag}`).join(' ')}`
+            : 'matched!';
         this.messages.update((prev) => [...prev, this.createMessage('system', topicNote)]);
 
         try {
@@ -244,7 +257,7 @@ export class VideoChatComponent implements OnInit {
         } catch {
           this.messages.update((prev) => [
             ...prev,
-            this.createMessage('system', 'Failed to initialize WebRTC peer connection.'),
+            this.createMessage('system', 'failed to initialize WebRTC peer connection.'),
           ]);
         }
         return;
@@ -281,6 +294,7 @@ export class VideoChatComponent implements OnInit {
         return;
 
       case 'peer_left':
+        this.stopTimer();
         this.webRtc.closePeerConnection();
         this.sharedInterests.set([]);
         this.callStatus.set('disconnected');
@@ -288,18 +302,16 @@ export class VideoChatComponent implements OnInit {
           ...prev,
           this.createMessage(
             'system',
-            message.reason === 'skipped'
-              ? 'Stranger skipped to the next chat.'
-              : 'Stranger disconnected from the chat.'
+            message.reason === 'skipped' ? 'stranger skipped.' : 'stranger disconnected.'
           ),
         ]);
         return;
 
       case 'error':
-        if (this.signalingState() === 'closed') {
-          this.onlineCount.set(0);
-          this.waitingCount.set(0);
+        if (this.signaling.connectionState() === 'closed') {
+          this.presence.setCounts(0, 0);
           if (this.isInSession()) {
+            this.stopTimer();
             this.webRtc.closePeerConnection();
             this.sharedInterests.set([]);
             this.callStatus.set('disconnected');
@@ -309,10 +321,25 @@ export class VideoChatComponent implements OnInit {
         return;
 
       case 'presence':
-        this.onlineCount.set(message.online_count);
-        this.waitingCount.set(message.waiting_count);
+        this.presence.setCounts(message.online_count, message.waiting_count);
         return;
     }
+  }
+
+  private startTimer(): void {
+    this.stopTimer();
+    this.callElapsedSeconds.set(0);
+    this.timerId = setInterval(() => {
+      this.callElapsedSeconds.update((seconds) => seconds + 1);
+    }, 1000);
+  }
+
+  private stopTimer(): void {
+    if (this.timerId !== null) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+    this.callElapsedSeconds.set(0);
   }
 
   private createMessage(sender: ChatSender, text: string): ChatMessage {

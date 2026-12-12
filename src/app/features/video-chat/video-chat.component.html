@@ -1,120 +1,66 @@
-<div class="chat-workspace">
-  <header class="workspace-header">
-    <div>
-      <h1>Peer-to-Peer Video Room</h1>
-      <p>Direct browser-to-browser streaming · Press <kbd>Esc</kbd> to skip or stop</p>
+<main class="vibe-deck">
+  <!-- Left Slim Kinetic Telemetry Spine -->
+  <aside class="cam-spine" aria-label="Broadcast telemetry">
+    <div class="spine-group">
+      <span class="spine-dot" aria-hidden="true"></span>
+      <span class="spine-vert mono">P2P // CAM</span>
     </div>
-    <div class="header-badges">
-      <span class="presence-badge" aria-live="polite">
-        <span class="presence-badge__dot" aria-hidden="true"></span>
-        {{ onlineCount() }} ready for call · {{ waitingCount() }} waiting
-      </span>
-      <span class="preview-badge">Signaling · {{ signalingState() }}</span>
+    <div class="spine-vibes" title="Quick toggle vibes">
+      <button
+        type="button"
+        class="spine-btn mono"
+        [class.is-on]="interests().includes('lofi')"
+        title="lofi"
+        (click)="onToggleInterest('lofi')"
+      >
+        #LO
+      </button>
+      <button
+        type="button"
+        class="spine-btn mono"
+        [class.is-on]="interests().includes('coding')"
+        title="coding"
+        (click)="onToggleInterest('coding')"
+      >
+        #CD
+      </button>
+      <button
+        type="button"
+        class="spine-btn mono"
+        [class.is-on]="interests().includes('gaming')"
+        title="gaming"
+        (click)="onToggleInterest('gaming')"
+      >
+        #GM
+      </button>
     </div>
-  </header>
+    <span class="spine-kbd mono" title="Press ESC to skip">[ESC]</span>
+  </aside>
 
-  <div class="workspace-grid">
-    <div class="workspace-main">
-      <app-video-stage
-        [callStatus]="callStatus()"
-        [localStream]="localStream()"
-        [remoteStream]="remoteStream()"
-        [isAudioEnabled]="isAudioEnabled()"
-        [isVideoEnabled]="isVideoEnabled()"
-        [mediaError]="mediaError()"
-        [sharedInterests]="sharedInterests()"
-        (requestCamera)="onRequestCamera()"
-      />
+  <app-video-stage
+    [callStatus]="callStatus()"
+    [callElapsedSeconds]="callElapsedSeconds()"
+    [localStream]="localStream()"
+    [remoteStream]="remoteStream()"
+    [isAudioEnabled]="isAudioEnabled()"
+    [isVideoEnabled]="isVideoEnabled()"
+    [mediaError]="mediaError()"
+    [interests]="interests()"
+    [sharedInterests]="sharedInterests()"
+    [isInSession]="isInSession()"
+    (requestCamera)="onRequestCamera()"
+    (startOrNext)="startOrNext()"
+    (stopChat)="stopChat()"
+    (toggleAudio)="toggleAudio()"
+    (toggleVideo)="toggleVideo()"
+    (toggleInterest)="onToggleInterest($event)"
+    (addInterest)="onAddInterest($event)"
+    (removeInterest)="onRemoveInterest($event)"
+  />
 
-      <section class="control-bar" aria-label="Call controls">
-        <div class="control-bar__primary">
-          <button
-            type="button"
-            class="btn btn--primary"
-            [disabled]="callStatus() === 'searching'"
-            (click)="startOrNext()"
-          >
-            {{ primaryActionLabel() }}
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--danger"
-            [disabled]="!isInSession()"
-            (click)="stopChat()"
-          >
-            Stop
-          </button>
-        </div>
-
-        <div class="control-bar__media">
-          <button
-            type="button"
-            class="btn btn--secondary"
-            [class.is-off]="!isAudioEnabled()"
-            [attr.aria-pressed]="!isAudioEnabled()"
-            (click)="toggleAudio()"
-          >
-            {{ isAudioEnabled() ? 'Mute Mic' : 'Unmute Mic' }}
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--secondary"
-            [class.is-off]="!isVideoEnabled()"
-            [attr.aria-pressed]="!isVideoEnabled()"
-            (click)="toggleVideo()"
-          >
-            {{ isVideoEnabled() ? 'Camera Off' : 'Camera On' }}
-          </button>
-        </div>
-      </section>
-
-      <section class="interests-card" aria-label="Matchmaking interests">
-        <div class="interests-card__top">
-          <h2>Interests (optional)</h2>
-          <span class="interests-card__hint">Up to 8 tags for smarter matching</span>
-        </div>
-
-        <form class="interests-form" (submit)="addInterest($event)">
-          <input
-            type="text"
-            class="interests-input"
-            [value]="interestDraft()"
-            placeholder="Add an interest (e.g. coding, music, gaming)"
-            aria-label="Add interest tag"
-            maxlength="24"
-            (input)="onInterestInput($event)"
-          />
-          <button type="submit" class="btn btn--secondary">Add</button>
-        </form>
-
-        @if (interests().length > 0) {
-          <ul class="tag-list">
-            @for (tag of interests(); track tag) {
-              <li class="tag-chip">
-                <span>#{{ tag }}</span>
-                <button
-                  type="button"
-                  class="tag-chip__remove"
-                  [attr.aria-label]="'Remove interest ' + tag"
-                  (click)="removeInterest(tag)"
-                >
-                  ×
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </section>
-    </div>
-
-    <div class="workspace-sidebar">
-      <app-chat-panel
-        [messages]="messages()"
-        [callStatus]="callStatus()"
-        (sendMessage)="onSendMessage($event)"
-      />
-    </div>
-  </div>
-</div>
+  <app-chat-panel
+    [messages]="messages()"
+    [callStatus]="callStatus()"
+    (sendMessage)="onSendMessage($event)"
+  />
+</main>

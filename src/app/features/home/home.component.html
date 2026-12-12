@@ -1,41 +1,253 @@
-<section class="hero">
-  <div class="hero-badges">
-    <span class="eyebrow">Serverless Media · WebRTC P2P</span>
-    @if (onlineCount() !== null) {
-      <span class="live-pill">
-        <span class="live-pill__dot" aria-hidden="true"></span>
-        {{ onlineCount() }} ready for call
-      </span>
-    }
-  </div>
-  <h1>Talk to Strangers Over Direct Video</h1>
-  <p class="subtitle">
-    Meet someone 1-on-1 or spin up a small topic room (up to 4 people). Video and audio stream
-    peer-to-peer between browsers with live text chat.
-  </p>
+<main class="studio-home">
+  <!-- Open Full-Bleed Editorial Hero Stage -->
+  <section
+    class="editorial-hero"
+    aria-label="What peerstream does"
+    (pointermove)="onStagePointerMove($event)"
+    (pointerleave)="onStagePointerLeave()"
+  >
+    <div class="editorial-copy">
+      <div class="telemetry-tag choreo-1">
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span>WEBRTC STUDIO // {{ onlineCount() }} ONLINE // ZERO LOGINS</span>
+      </div>
 
-  <form class="lobby-form" (submit)="startVideoChat($event)">
-    <input
-      type="text"
-      class="lobby-form__input"
-      [value]="interestsInput()"
-      placeholder="Optional interests (e.g. angular, music, startups)"
-      aria-label="Optional interests"
-      (input)="onInterestsChange($event)"
-    />
-    <div class="actions">
-      <button type="submit" class="btn btn--primary">Start 1:1 Chat</button>
-      <a class="btn btn--secondary" routerLink="/rooms">Topic Rooms (Max 4)</a>
-      <a class="btn btn--secondary" routerLink="/about">Architecture</a>
+      <h1 class="display-headline choreo-2">
+        <span class="word-solid">MEET.</span>
+        <span class="word-stroke">STREAM.</span>
+        <span class="kinetic-gradient">COLLAB.</span>
+      </h1>
+
+      <p class="hero-sub choreo-3">
+        Instant 1-on-1 P2P video matching and 4-seat topic rooms with live overlay chat. Open camera,
+        tap in, no accounts.
+      </p>
+
+      <div class="hero-actions choreo-4">
+        <a class="dock-btn dock-btn--lime hero-cta" routerLink="/chat">start 1:1 cam →</a>
+        <a class="dock-btn hero-cta" routerLink="/rooms">explore 4-seat rooms</a>
+      </div>
     </div>
-  </form>
-</section>
 
-<section class="grid" aria-label="Platform highlights">
-  @for (item of highlights; track item.title) {
-    <article class="card">
-      <h2>{{ item.title }}</h2>
-      <p>{{ item.description }}</p>
-    </article>
-  }
-</section>
+    <!-- Interactive Viewfinder Mascot Stage -->
+    <div
+      class="viewfinder-stage border-beam choreo-2"
+      role="button"
+      tabindex="0"
+      aria-label="Interactive P2P stream preview — click to spark signal"
+      [style.--spotlight-pos]="spotlightPos()"
+      [style.transform]="stageTiltTransform()"
+      (click)="triggerVibePulse()"
+      (keydown.enter)="triggerVibePulse()"
+      (keydown.space)="$event.preventDefault(); triggerVibePulse()"
+    >
+      <div class="viewfinder-hud">
+        <span>CAM_01 × CAM_02</span>
+        <span class="rec-pill">
+          <span class="rec-dot" aria-hidden="true"></span>
+          LIVE {{ pulseCount() > 0 ? '⚡' + pulseCount() : '60FPS' }}
+        </span>
+      </div>
+
+      <div class="viewfinder-art" [class.is-pulsed]="pulseCount() > 0" aria-hidden="true">
+        <svg viewBox="0 0 380 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Oscillating Neon P2P Connection Wave -->
+          <path
+            class="collab-arc"
+            d="M110 120 C158 54, 222 54, 270 120"
+            stroke="#ff4818"
+            stroke-width="2.8"
+            stroke-linecap="round"
+            stroke-dasharray="7 8"
+          />
+
+          <path
+            class="sparkle sparkle--a"
+            d="M190 22 L194 32 L204 36 L194 40 L190 50 L186 40 L176 36 L186 32 Z"
+            fill="#38f9d7"
+          />
+          <circle class="sparkle sparkle--b" cx="122" cy="48" r="3.5" fill="#ff4818" />
+          <circle class="sparkle sparkle--b" cx="258" cy="48" r="3.5" fill="#4361ee" />
+
+          <!-- Left Mascot: Solaris Visor Hoodie + Cobalt Frame -->
+          <g class="char char--left">
+            <rect
+              x="20"
+              y="56"
+              width="104"
+              height="120"
+              rx="18"
+              fill="#4361ee"
+              fill-opacity="0.2"
+              stroke="#5e7cff"
+              stroke-width="1.6"
+            />
+            <circle cx="36" cy="70" r="3.5" fill="#38f9d7" />
+            <path d="M40 160 C42 138, 102 138, 104 160" fill="#4361ee" />
+            <!-- Sculpted Headphones -->
+            <path d="M48 106 C48 84, 96 84, 96 106" stroke="#ff4818" stroke-width="5.5" stroke-linecap="round" />
+            <circle cx="72" cy="109" r="22" fill="#ffd8be" />
+            <path d="M50 105 C53 86, 91 86, 94 105 C85 97, 59 97, 50 105 Z" fill="#0d0f1a" />
+            <rect x="43" y="102" width="9" height="18" rx="4.5" fill="#ff4818" />
+            <rect x="92" y="102" width="9" height="18" rx="4.5" fill="#ff4818" />
+            <g [style.transform]="eyeShiftTransform()">
+              <rect x="57" y="104" width="12" height="9" rx="3" stroke="#0b0503" stroke-width="2" fill="#38f9d7" fill-opacity="0.45" />
+              <rect x="75" y="104" width="12" height="9" rx="3" stroke="#0b0503" stroke-width="2" fill="#38f9d7" fill-opacity="0.45" />
+              <line x1="69" y1="108" x2="75" y2="108" stroke="#0b0503" stroke-width="2" />
+              <path d="M66 120 Q72 125 78 120" stroke="#0b0503" stroke-width="2.2" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <!-- Right Mascot: Vermilion Beanie + Waving Hand + Mint Frame -->
+          <g class="char char--right">
+            <rect
+              x="256"
+              y="56"
+              width="104"
+              height="120"
+              rx="18"
+              fill="#ff4818"
+              fill-opacity="0.16"
+              stroke="#ff4818"
+              stroke-width="1.6"
+            />
+            <circle cx="344" cy="70" r="3.5" fill="#ff4818" />
+            <path d="M276 160 C278 138, 338 138, 340 160" fill="#ff4818" />
+            <circle cx="308" cy="110" r="22" fill="#f3c6a5" />
+            <path d="M286 104 C287 82, 329 82, 330 104 Z" fill="#4361ee" />
+            <rect x="284" y="99" width="48" height="8.5" rx="4.25" fill="#5e7cff" />
+            <g [style.transform]="eyeShiftTransform()">
+              <circle cx="300" cy="111" r="2.5" fill="#0b0503" />
+              <circle cx="316" cy="111" r="2.5" fill="#0b0503" />
+              <path d="M302 120 Q308 125 314 120" stroke="#0b0503" stroke-width="2.2" stroke-linecap="round" />
+            </g>
+            <g class="char-hand">
+              <circle cx="272" cy="128" r="7.5" fill="#f3c6a5" />
+              <path d="M267 122 L263 116 M272 120 L272 114 M277 122 L280 116" stroke="#38f9d7" stroke-width="2.2" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <!-- Live Floating Chat & Audio Spectrum Capsules -->
+          <g class="bubble-float bubble-float--one">
+            <rect x="142" y="68" width="58" height="28" rx="10" fill="#ff4818" />
+            <circle cx="160" cy="82" r="2.7" fill="#fff" />
+            <circle cx="171" cy="82" r="2.7" fill="#fff" />
+            <circle cx="182" cy="82" r="2.7" fill="#fff" />
+          </g>
+
+          <g class="bubble-float bubble-float--two">
+            <rect x="180" y="108" width="60" height="26" rx="10" fill="#0d0f1a" stroke="#38f9d7" stroke-width="1.5" />
+            <path d="M196 121 L196 121 M203 116 V126 M209 113 V129 M215 117 V125 M221 119 V123" stroke="#38f9d7" stroke-width="2.4" stroke-linecap="round" />
+          </g>
+
+          <rect x="140" y="156" width="100" height="24" rx="7" fill="#050508" stroke="#f8f6f2" stroke-opacity="0.24" />
+          <text x="190" y="172" text-anchor="middle" fill="#f8f6f2" font-size="10" font-weight="700" font-family="monospace">
+            P2P CAM + CHAT
+          </text>
+        </svg>
+      </div>
+
+      <span class="viewfinder-hint mono">click stage to pulse signal</span>
+    </div>
+  </section>
+
+  <!-- Studio Tape Marquee -->
+  <div class="vibe-marquee choreo-3" aria-hidden="true">
+    <div class="vibe-marquee__track">
+      @for (item of tickerItems; track item) {
+        <span class="vibe-marquee__item">{{ item }}</span>
+      }
+      @for (item of tickerItems; track $index) {
+        <span class="vibe-marquee__item">{{ item }}</span>
+      }
+    </div>
+  </div>
+
+  <!-- Two Architectural Cartoon Mode Portals -->
+  <section class="portal-deck choreo-4" aria-label="Choose a broadcast mode">
+    <a
+      class="portal-card portal-card--vibe border-beam"
+      routerLink="/chat"
+      (pointermove)="onPortalPointerMove($event)"
+    >
+      <div class="portal-card__top">
+        <span class="portal-index mono">[01 // RANDOM PAIR]</span>
+        <span class="portal-arrow">↗</span>
+      </div>
+
+      <div class="portal-card__content">
+        <div class="portal-art" aria-hidden="true">
+          <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="14" width="78" height="84" rx="14" fill="#ff4818" fill-opacity="0.16" stroke="#ff4818" stroke-opacity="0.68" />
+            <rect x="132" y="14" width="78" height="84" rx="14" fill="#4361ee" fill-opacity="0.2" stroke="#5e7cff" stroke-opacity="0.68" />
+            <g class="char char--left">
+              <path d="M30 88 C32 72, 66 72, 68 88" fill="#ff4818" />
+              <circle cx="49" cy="54" r="14" fill="#ffd8be" />
+              <path d="M35 50 C38 39, 60 39, 63 50 Z" fill="#0d0f1a" />
+              <circle cx="44" cy="54" r="1.8" fill="#0b0503" />
+              <circle cx="54" cy="54" r="1.8" fill="#0b0503" />
+              <path d="M44 60 Q49 64 54 60" stroke="#0b0503" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <g class="char char--right">
+              <path d="M152 88 C154 72, 188 72, 190 88" fill="#4361ee" />
+              <circle cx="171" cy="54" r="14" fill="#f3c6a5" />
+              <path d="M157 48 C160 37, 182 37, 185 48 Z" fill="#38f9d7" />
+              <circle cx="166" cy="54" r="1.8" fill="#0b0503" />
+              <circle cx="176" cy="54" r="1.8" fill="#0b0503" />
+              <path d="M166 60 Q171 64 176 60" stroke="#0b0503" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <path class="collab-arc" d="M92 56 H128" stroke="#38f9d7" stroke-width="2.4" stroke-dasharray="4 5" stroke-linecap="round" />
+            <path class="sparkle sparkle--a" d="M112 39 L105 56 H112 L108 72 L117 53 H110 Z" fill="#ff4818" />
+          </svg>
+        </div>
+
+        <div class="portal-info">
+          <h2>1:1 CAM MATCH</h2>
+          <p>Pair by shared #vibe tags, hop straight onto cam, and skip anytime with <kbd>ESC</kbd>.</p>
+        </div>
+      </div>
+    </a>
+
+    <a
+      class="portal-card portal-card--rooms border-beam"
+      routerLink="/rooms"
+      (pointermove)="onPortalPointerMove($event)"
+    >
+      <div class="portal-card__top">
+        <span class="portal-index mono">[02 // 4-SEAT STUDIO]</span>
+        <span class="portal-arrow">↗</span>
+      </div>
+
+      <div class="portal-card__content">
+        <div class="portal-art" aria-hidden="true">
+          <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="16" y="10" width="84" height="44" rx="10" fill="#4361ee" fill-opacity="0.22" stroke="#5e7cff" stroke-opacity="0.7" />
+            <rect x="120" y="10" width="84" height="44" rx="10" fill="#38f9d7" fill-opacity="0.16" stroke="#38f9d7" stroke-opacity="0.7" />
+            <rect x="16" y="60" width="84" height="44" rx="10" fill="#ff2e63" fill-opacity="0.18" stroke="#ff2e63" stroke-opacity="0.7" />
+            <rect x="120" y="60" width="84" height="44" rx="10" fill="#ff4818" fill-opacity="0.18" stroke="#ff4818" stroke-opacity="0.7" />
+            <circle cx="58" cy="29" r="9" fill="#ffd8be" />
+            <path d="M43 49 C45 40, 71 40, 73 49" fill="#4361ee" />
+            <circle cx="162" cy="29" r="9" fill="#f3c6a5" />
+            <path d="M150 28 C150 18, 174 18, 174 28" stroke="#ff4818" stroke-width="3" stroke-linecap="round" />
+            <path d="M147 49 C149 40, 175 40, 177 49" fill="#38f9d7" />
+            <circle cx="58" cy="79" r="9" fill="#f3c6a5" />
+            <path d="M43 99 C45 90, 71 90, 73 99" fill="#ff2e63" />
+            <circle cx="162" cy="79" r="9" fill="#ffd8be" />
+            <path d="M147 99 C149 90, 175 90, 177 99" fill="#ff4818" />
+            <g class="bubble-float bubble-float--one">
+              <rect x="76" y="44" width="68" height="22" rx="8" fill="#050508" fill-opacity="0.92" stroke="#ff4818" stroke-width="1.4" />
+              <circle cx="96" cy="55" r="2.2" fill="#ff4818" />
+              <circle cx="110" cy="55" r="2.2" fill="#38f9d7" />
+              <circle cx="124" cy="55" r="2.2" fill="#5e7cff" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="portal-info">
+          <h2>TOPIC ROOMS (4)</h2>
+          <p>Launch a 4-seat video table, share screen, and drop floating overlay chat.</p>
+        </div>
+      </div>
+    </a>
+  </section>
+</main>

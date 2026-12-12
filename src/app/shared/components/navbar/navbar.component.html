@@ -1,20 +1,47 @@
-<header class="navbar">
-  <div class="container navbar__inner">
-    <a class="navbar__brand" routerLink="/">
-      <span class="navbar__dot" aria-hidden="true"></span>
-      PeerStream
+<header class="studio-bar">
+  <div class="brand-group">
+    <a class="brand-mark" routerLink="/">
+      <span class="eq-bars" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span class="brand-word">PEERSTREAM</span>
+      <span class="brand-tag">STUDIO</span>
     </a>
-    <nav class="navbar__links" aria-label="Main navigation">
-      <a
-        routerLink="/"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-      >
-        Home
-      </a>
-      <a routerLink="/chat" routerLinkActive="active">1:1 Match</a>
-      <a routerLink="/rooms" routerLinkActive="active">Topic Rooms</a>
-      <a routerLink="/about" routerLinkActive="active">About</a>
-    </nav>
+    <span class="live-chip" aria-live="polite">
+      <span class="live-chip__dot" aria-hidden="true"></span>
+      {{ onlineCount() }} LIVE
+    </span>
   </div>
+
+  <nav class="mode-switch" aria-label="Main navigation">
+    <a
+      class="mode-tab"
+      routerLink="/"
+      routerLinkActive="is-active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      <span class="tab-idx">01</span>
+      home
+    </a>
+    <a class="mode-tab" routerLink="/chat" routerLinkActive="is-active">
+      <span class="tab-idx">02</span>
+      1:1 cam
+    </a>
+    <a class="mode-tab" routerLink="/rooms" routerLinkActive="is-active">
+      <span class="tab-idx">03</span>
+      rooms (4)
+    </a>
+  </nav>
+
+  <label class="handle-pill" title="Display handle for topic rooms">
+    <span class="handle-prefix">ID://&#64;</span>
+    <input
+      type="text"
+      class="handle-input"
+      [value]="handle()"
+      maxlength="20"
+      aria-label="Your display handle"
+      (input)="onHandleInput($event)"
+    />
+  </label>
 </header>

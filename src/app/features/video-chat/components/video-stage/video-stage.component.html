@@ -1,109 +1,178 @@
-<section class="stage" aria-label="Video stream stage">
-  <div class="stage__remote">
-    <video
-      #remoteVideo
-      class="stage__video stage__video--remote"
-      [class.is-hidden]="!remoteStream()"
-      autoplay
-      playsinline
-    ></video>
+<section class="cinema-stage" aria-label="1-on-1 live stage">
+  <video
+    #remoteVideo
+    class="stage-video"
+    [class.is-hidden]="!remoteStream()"
+    autoplay
+    playsinline
+  ></video>
 
-    <div class="stage__hud-top">
-      <span
-        class="status-pill"
-        [class.status-pill--searching]="callStatus() === 'searching'"
-        [class.status-pill--connected]="callStatus() === 'connected'"
-        [class.status-pill--disconnected]="callStatus() === 'disconnected'"
-      >
-        <span class="status-pill__dot" aria-hidden="true"></span>
+  <div class="hud-top">
+    <div class="hud-cluster">
+      <span class="glass-pill status-pill">
+        <span
+          class="status-dot"
+          [class.is-searching]="callStatus() === 'searching'"
+          [class.is-connected]="callStatus() === 'connected'"
+          [class.is-disconnected]="callStatus() === 'disconnected'"
+        ></span>
         {{ statusLabel() }}
       </span>
 
       @if (callStatus() === 'connected' && sharedInterests().length > 0) {
-        <span class="interest-match">
-          Shared: {{ sharedInterests().join(', ') }}
+        <span class="vibe-match-pill">
+          @for (tag of sharedInterests(); track tag) {
+            <span>#{{ tag }} </span>
+          }
         </span>
       }
     </div>
 
-    @if (!remoteStream()) {
-      <div class="stage__placeholder">
-        @switch (callStatus()) {
-          @case ('idle') {
-            <div class="placeholder-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M15 10l4.553-2.276A1 1 0 0 1 21 8.618v6.764a1 1 0 0 1-1.447.894L15 14v-4Z" />
-                <rect x="3" y="6" width="12" height="12" rx="2" />
-              </svg>
-            </div>
-            <h2>Ready to Meet Someone New</h2>
-            <p>Check your camera preview and press <strong>Start</strong> to begin random P2P matching.</p>
-          }
-          @case ('searching') {
-            <div class="radar" aria-hidden="true">
-              <span class="radar__ring"></span>
-              <span class="radar__core"></span>
-            </div>
-            <h2>Looking for a Stranger...</h2>
-            <p>Pairing you with an available peer over WebRTC signaling.</p>
-          }
-          @case ('connected') {
-            <div class="peer-avatar" aria-hidden="true">P2P</div>
-            <h2>Connected to Stranger</h2>
-            <p>
-              Connected via WebRTC signaling. Waiting for the remote video track (or your peer has
-              their camera turned off).
-            </p>
-          }
-          @case ('disconnected') {
-            <div class="placeholder-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M9 15s1.5-2 3-2 3 2 3 2M9 9h.01M15 9h.01" />
-              </svg>
-            </div>
-            <h2>Stranger Disconnected</h2>
-            <p>Press <strong>Next</strong> to match with someone else, or adjust your interests below.</p>
-          }
+    <div class="vibe-popover" aria-label="Vibe tags">
+      <div class="hud-cluster">
+        @for (tag of visibleVibes(); track tag) {
+          <span
+            class="vibe-chip"
+            [class.is-selected]="isSelectedVibe(tag)"
+            (click)="toggleInterest.emit(tag)"
+          >
+            #{{ tag }}
+            @if (isSelectedVibe(tag)) {
+              <button
+                type="button"
+                [attr.aria-label]="'Remove ' + tag"
+                (click)="$event.stopPropagation(); removeInterest.emit(tag)"
+              >
+                ×
+              </button>
+            }
+          </span>
+        }
+      </div>
+
+      <form class="vibe-inline-form" (submit)="onSubmitVibe($event)">
+        <input
+          type="text"
+          class="vibe-inline-input"
+          [value]="vibeDraft()"
+          placeholder="+ add vibe"
+          aria-label="Add vibe tag"
+          maxlength="24"
+          (input)="onVibeInput($event)"
+        />
+        <button type="submit" class="vibe-inline-add" aria-label="Add vibe">+</button>
+      </form>
+    </div>
+  </div>
+
+  @if (!remoteStream()) {
+    <div class="stage-center">
+      @switch (callStatus()) {
+        @case ('idle') {
+          <div class="idle-orbital" aria-hidden="true">
+            <span class="idle-orbital__outer"></span>
+            <span class="idle-orbital__inner"></span>
+            <div class="idle-glyph">▶</div>
+          </div>
+          <h2>tap in. meet someone new.</h2>
+          <p>toggle #vibes on the spine or hit <kbd>esc</kbd> to skip anytime</p>
+        }
+        @case ('searching') {
+          <div class="radar-orb" aria-hidden="true">
+            <span class="radar-orb__ring"></span>
+            <span class="radar-orb__core"></span>
+          </div>
+          <h2>finding your match...</h2>
+          <p>
+            @if (interests().length > 0) {
+              vibes: {{ interests().join(', ') }}
+            } @else {
+              open to any vibe
+            }
+          </p>
+        }
+        @case ('connected') {
+          <div class="idle-glyph is-live" aria-hidden="true">p2p</div>
+          <h2>connected</h2>
+          <p>waiting for remote video track (or peer cam is off)</p>
+        }
+        @case ('disconnected') {
+          <div class="idle-glyph is-end" aria-hidden="true">✕</div>
+          <h2>vibe ended</h2>
+          <p>hit start vibe to jump into the next call</p>
+        }
+      }
+    </div>
+  }
+
+  <div class="stage-dock" aria-label="Call controls">
+    <button
+      type="button"
+      class="dock-btn"
+      [class.dock-btn--off]="!isAudioEnabled()"
+      [attr.aria-pressed]="!isAudioEnabled()"
+      (click)="toggleAudio.emit()"
+    >
+      {{ isAudioEnabled() ? 'mic on' : 'muted' }}
+    </button>
+
+    <button
+      type="button"
+      class="dock-btn"
+      [class.dock-btn--off]="!isVideoEnabled()"
+      [attr.aria-pressed]="!isVideoEnabled()"
+      (click)="toggleVideo.emit()"
+    >
+      {{ isVideoEnabled() ? 'cam on' : 'cam off' }}
+    </button>
+
+    <button
+      type="button"
+      class="dock-btn dock-btn--lime"
+      [disabled]="callStatus() === 'searching'"
+      (click)="startOrNext.emit()"
+    >
+      {{ primaryActionLabel() }}
+    </button>
+
+    <button
+      type="button"
+      class="dock-btn dock-btn--end"
+      [disabled]="!isInSession()"
+      (click)="stopChat.emit()"
+    >
+      end
+    </button>
+  </div>
+
+  <div class="self-pip" aria-label="Your camera preview">
+    <video
+      #localVideo
+      class="stage-video stage-video--local"
+      [class.is-hidden]="!showLocalVideo()"
+      autoplay
+      playsinline
+      muted
+    ></video>
+
+    @if (!showLocalVideo()) {
+      <div class="local-fallback">
+        @if (mediaError()) {
+          <span>cam blocked</span>
+          <button type="button" class="retry-mini" (click)="requestCamera.emit()">retry</button>
+        } @else if (localStream() && !isVideoEnabled()) {
+          <span>cam off</span>
+        } @else {
+          <button type="button" class="retry-mini" (click)="requestCamera.emit()">enable cam</button>
         }
       </div>
     }
 
-    <div class="stage__local" aria-label="Your camera preview">
-      <video
-        #localVideo
-        class="stage__video stage__video--local"
-        [class.is-hidden]="!showLocalVideo()"
-        autoplay
-        playsinline
-        muted
-      ></video>
-
-      @if (!showLocalVideo()) {
-        <div class="local-fallback">
-          @if (mediaError()) {
-            <span class="local-fallback__title">Camera unavailable</span>
-            <p class="local-fallback__text">{{ mediaError() }}</p>
-            <button type="button" class="local-retry-btn" (click)="onRequestCamera()">
-              Retry Camera
-            </button>
-          } @else if (localStream() && !isVideoEnabled()) {
-            <span class="local-fallback__title">Camera Off</span>
-          } @else {
-            <span class="local-fallback__title">Preview Off</span>
-            <button type="button" class="local-retry-btn" (click)="onRequestCamera()">
-              Enable Camera
-            </button>
-          }
-        </div>
+    <div class="self-pip__badges">
+      <span class="mini-tag">you</span>
+      @if (!isAudioEnabled()) {
+        <span class="mini-tag mini-tag--danger">muted</span>
       }
-
-      <div class="local-badges">
-        <span class="local-badge">You</span>
-        @if (!isAudioEnabled()) {
-          <span class="local-badge local-badge--muted">Muted</span>
-        }
-      </div>
     </div>
   </div>
 </section>

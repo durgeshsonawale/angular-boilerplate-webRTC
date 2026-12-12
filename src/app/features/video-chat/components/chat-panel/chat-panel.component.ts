@@ -56,4 +56,11 @@ export class ChatPanelComponent {
     this.sendMessage.emit(trimmed);
     this.draftText.set('');
   }
+
+  protected onQuickSend(text: string): void {
+    if (this.callStatus() !== 'connected') {
+      return;
+    }
+    this.sendMessage.emit(text);
+  }
 }

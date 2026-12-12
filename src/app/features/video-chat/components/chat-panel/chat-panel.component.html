@@ -1,33 +1,33 @@
-<aside class="chat-panel" aria-label="Text chat">
-  <header class="chat-panel__header">
-    <h2 class="chat-panel__title">Live Chat</h2>
-    <span class="chat-panel__subtitle">
-      @if (callStatus() === 'connected') {
-        Talking to Stranger
-      } @else if (callStatus() === 'searching') {
-        Waiting for match...
-      } @else {
-        Not in a call
-      }
-    </span>
+<aside class="chat-drawer" aria-label="Text chat">
+  <header class="chat-drawer__head">
+    <div>
+      <h3>comms rail</h3>
+      <span class="chat-drawer__status">
+        @if (callStatus() === 'connected') {
+          ephemeral · live
+        } @else if (callStatus() === 'searching') {
+          matching...
+        } @else {
+          waiting to pair
+        }
+      </span>
+    </div>
+    <span class="mini-tag mono">EPHEMERAL</span>
   </header>
 
-  <div #messageFeed class="chat-panel__feed" aria-live="polite">
+  <div #messageFeed class="chat-drawer__feed" aria-live="polite">
     @if (messages().length === 0) {
-      <div class="chat-empty">
-        <p>Messages appear here once you connect with someone.</p>
-        <span>Be respectful and never share sensitive personal info.</span>
-      </div>
+      <div class="chat-empty-note">messages disappear as soon as you skip.</div>
     } @else {
       @for (msg of messages(); track msg.id) {
         @if (msg.sender === 'system') {
-          <div class="msg-system">{{ msg.text }}</div>
+          <div class="sys-pill">{{ msg.text }}</div>
         } @else {
           <div class="msg-row" [class.msg-row--me]="msg.sender === 'me'">
-            <div class="msg-bubble" [class.msg-bubble--me]="msg.sender === 'me'">
-              <p class="msg-bubble__text">{{ msg.text }}</p>
-              <span class="msg-bubble__meta">
-                {{ msg.sender === 'me' ? 'You' : 'Stranger' }} · {{ msg.timestamp }}
+            <div class="bubble" [class.bubble--me]="msg.sender === 'me'">
+              {{ msg.text }}
+              <span class="bubble__meta">
+                {{ msg.sender === 'me' ? 'you' : 'stranger' }} · {{ msg.timestamp }}
               </span>
             </div>
           </div>
@@ -36,19 +36,59 @@
     }
   </div>
 
-  <form class="chat-panel__composer" (submit)="onSubmit($event)">
+  <div class="quick-reacts" aria-label="Quick reactions">
+    <button
+      type="button"
+      class="react-chip"
+      [disabled]="callStatus() !== 'connected'"
+      (click)="onQuickSend('⚡ vibe check')"
+    >
+      ⚡ vibe
+    </button>
+    <button
+      type="button"
+      class="react-chip"
+      [disabled]="callStatus() !== 'connected'"
+      (click)="onQuickSend('🔥 fire setup')"
+    >
+      🔥 fire
+    </button>
+    <button
+      type="button"
+      class="react-chip"
+      [disabled]="callStatus() !== 'connected'"
+      (click)="onQuickSend('🎧 listening to lofi?')"
+    >
+      🎧 lofi
+    </button>
+    <button
+      type="button"
+      class="react-chip"
+      [disabled]="callStatus() !== 'connected'"
+      (click)="onQuickSend('👋 yo!')"
+    >
+      👋 yo
+    </button>
+  </div>
+
+  <form class="chat-drawer__form" (submit)="onSubmit($event)">
     <input
       type="text"
-      class="chat-input"
+      class="pill-input"
       [value]="draftText()"
       [disabled]="callStatus() !== 'connected'"
-      [placeholder]="
-        callStatus() === 'connected' ? 'Type a message...' : 'Connect to a stranger to chat'
-      "
+      [placeholder]="callStatus() === 'connected' ? 'say something...' : 'match to chat...'"
       aria-label="Chat message"
       maxlength="500"
       (input)="onDraftInput($event)"
     />
-    <button type="submit" class="chat-send-btn" [disabled]="!canSend()">Send</button>
+    <button
+      type="submit"
+      class="send-circle"
+      [disabled]="!canSend()"
+      aria-label="Send message"
+    >
+      ↑
+    </button>
   </form>
 </aside>
