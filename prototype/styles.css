@@ -2911,6 +2911,7 @@ body {
 
 .solo-workspace {
   flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.9fr);
   gap: 1.15rem;
@@ -3206,6 +3207,8 @@ body {
 
 /* Right Queue Panel */
 .solo-queue-panel {
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -3292,11 +3295,12 @@ body {
 
 .solo-track-list {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
   overflow-y: auto;
-  max-height: 365px;
+  padding-right: 0.2rem;
 }
 
 .track-row {
@@ -3356,22 +3360,51 @@ body {
   color: var(--muted);
 }
 
+@media (min-width: 961px) {
+  .solo-queue-panel {
+    height: 0;
+    min-height: 100%;
+  }
+}
+
 @media (max-width: 960px) {
   .solo-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .solo-track-list {
+    overflow-y: visible;
   }
 }
 
 .app-frame.is-mobile-preview .solo-workspace {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-frame.is-mobile-preview .solo-queue-panel {
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
 }
 
 .app-frame.is-mobile-preview .mood-orbs,
 .app-frame.is-mobile-preview .genre-bar {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 0.2rem;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.34rem;
+}
+
+.app-frame.is-mobile-preview .mood-orb {
+  padding: 0.34rem 0.68rem;
+  font-size: 0.72rem;
+}
+
+.app-frame.is-mobile-preview .genre-chip,
+.app-frame.is-mobile-preview .fx-pill {
+  padding: 0.26rem 0.56rem;
+  font-size: 0.64rem;
 }
 
 .app-frame.is-mobile-preview .solo-3d-stage {
@@ -3441,10 +3474,21 @@ body {
 
   .mood-orbs,
   .genre-bar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 0.2rem;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0.34rem;
+  }
+
+  .mood-orb {
+    padding: 0.34rem 0.68rem;
+    font-size: 0.72rem;
+  }
+
+  .genre-chip,
+  .fx-pill {
+    padding: 0.26rem 0.56rem;
+    font-size: 0.64rem;
   }
 
   .solo-3d-stage {
