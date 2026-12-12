@@ -107,6 +107,20 @@
             <button type="button" class="dock-btn" aria-label="Next track" (click)="nextTrack()">
               ⏭
             </button>
+            <button
+              type="button"
+              class="heart-btn"
+              [class.is-liked]="isCurrentLiked()"
+              [attr.aria-pressed]="isCurrentLiked()"
+              aria-label="Like current song"
+              (click)="toggleLike(currentTrack())"
+            >
+              <svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 20.4l-1.35-1.23C5.4 14.4 2 11.32 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.82-3.4 6.9-8.65 11.68z"
+                />
+              </svg>
+            </button>
           </div>
 
           <div class="fx-strip" aria-label="Play around sound effects">
@@ -193,6 +207,19 @@
       </form>
 
       <div class="genre-bar" role="group" aria-label="Filter by genre">
+        <button
+          type="button"
+          class="genre-chip genre-chip--liked"
+          [class.is-on]="selectedGenre() === 'liked'"
+          (click)="selectGenre('liked')"
+        >
+          <svg class="heart-svg heart-svg--sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 20.4l-1.35-1.23C5.4 14.4 2 11.32 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.82-3.4 6.9-8.65 11.68z"
+            />
+          </svg>
+          liked ({{ likedCount() }})
+        </button>
         @for (genre of genres(); track genre) {
           <button
             type="button"
@@ -207,35 +234,58 @@
 
       <div class="solo-queue-head">
         <span class="mono">
-          {{ selectedGenre() === 'all' ? 'CURATED FOR MOOD' : 'GENRE // ' + selectedGenre().toUpperCase() }}
+          {{
+            selectedGenre() === 'liked'
+              ? 'LIKED // SAVED LOCALLY'
+              : selectedGenre() === 'all'
+                ? 'CURATED FOR MOOD'
+                : 'GENRE // ' + selectedGenre().toUpperCase()
+          }}
         </span>
         <span class="mono">{{ tracks().length }} TRACKS</span>
       </div>
 
       <div class="solo-track-list">
         @for (track of tracks(); track track.video_id; let idx = $index) {
-          <button
-            type="button"
-            class="track-row"
-            [class.is-active]="track.video_id === currentTrack().video_id"
-            (click)="selectTrack(idx)"
-          >
-            <span class="track-row__art">
-              @if (track.thumbnail_url) {
-                <img [src]="track.thumbnail_url" [alt]="track.title" />
-              } @else {
-                {{ track.emoji }}
-              }
-            </span>
-            <span class="track-row__meta">
-              <span class="track-row__title">{{ track.title }}</span>
-              <span class="track-row__sub">{{ track.artist }} · {{ track.genre }}</span>
-            </span>
-            <span class="track-row__dur mono">{{ track.duration_label }}</span>
-          </button>
+          <div class="track-row" [class.is-active]="track.video_id === currentTrack().video_id">
+            <button type="button" class="track-row__main" (click)="selectTrack(idx)">
+              <span class="track-row__art">
+                @if (track.thumbnail_url) {
+                  <img [src]="track.thumbnail_url" [alt]="track.title" />
+                } @else {
+                  {{ track.emoji }}
+                }
+              </span>
+              <span class="track-row__meta">
+                <span class="track-row__title">{{ track.title }}</span>
+                <span class="track-row__sub">{{ track.artist }} · {{ track.genre }}</span>
+              </span>
+              <span class="track-row__dur mono">{{ track.duration_label }}</span>
+            </button>
+            <button
+              type="button"
+              class="track-row__like"
+              [class.is-liked]="isLiked(track.video_id)"
+              [attr.aria-pressed]="isLiked(track.video_id)"
+              [attr.aria-label]="(isLiked(track.video_id) ? 'Unlike ' : 'Like ') + track.title"
+              (click)="toggleLike(track)"
+            >
+              <svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 20.4l-1.35-1.23C5.4 14.4 2 11.32 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.82-3.4 6.9-8.65 11.68z"
+                />
+              </svg>
+            </button>
+          </div>
         } @empty {
           <p class="solo-empty mono">
-            {{ isLoading() ? 'searching youtube music...' : 'no matching tracks in current vibe' }}
+            {{
+              selectedGenre() === 'liked'
+                ? 'no liked songs yet — tap the heart on any track'
+                : isLoading()
+                  ? 'searching youtube music...'
+                  : 'no matching tracks in current vibe'
+            }}
           </p>
         }
       </div>

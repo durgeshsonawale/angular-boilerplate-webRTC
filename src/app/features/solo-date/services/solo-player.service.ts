@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, map, of, switchMap, tap, timer } from 'rxjs';
 import { MoodPreset, MusicTrack } from '../models/solo-date.models';
+import { LikedTracksStoreService } from './liked-tracks-store.service';
 import { MusicApiService } from './music-api.service';
 
 export const YT_STATE = {
@@ -166,6 +167,10 @@ export class SoloPlayerService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly musicApi = inject(MusicApiService, { optional: true });
+  private readonly likedStore = inject(LikedTracksStoreService);
+
+  readonly likedTracks = this.likedStore.likedTracks;
+  readonly likedIds = this.likedStore.likedIds;
 
   readonly moods = signal<MoodPreset[]>(DEFAULT_MOODS);
   readonly genres = signal<string[]>(DEFAULT_GENRES);
@@ -193,10 +198,11 @@ export class SoloPlayerService {
   );
 
   readonly tracks = computed<MusicTrack[]>(() => {
-    const list = this.loadedTracks();
+    const isLikedTab = this.selectedGenre() === 'liked';
+    const list = isLikedTab ? this.likedStore.likedTracks() : this.loadedTracks();
     const draft = this.searchDraft().trim().toLowerCase();
     const fetched = this.fetchedQuery().trim().toLowerCase();
-    if (!draft || draft === fetched) {
+    if (!draft || (!isLikedTab && draft === fetched)) {
       return list;
     }
     const tokens = draft.split(/\s+/).filter(Boolean);
@@ -279,6 +285,7 @@ export class SoloPlayerService {
       return;
     }
     this.initialized = true;
+    void this.likedStore.loadAll();
 
     this.musicApi
       ?.getMoods()
@@ -302,6 +309,9 @@ export class SoloPlayerService {
 
   selectMood(moodId: string): void {
     this.selectedMood.set(moodId);
+    if (this.selectedGenre() === 'liked') {
+      this.selectedGenre.set('all');
+    }
     this.elapsedSeconds.set(0);
     this.liveDurationSeconds.set(0);
     this.triggerFetch(true);
@@ -309,6 +319,15 @@ export class SoloPlayerService {
 
   selectGenre(genre: string): void {
     this.selectedGenre.set(genre);
+    if (genre === 'liked') {
+      const favs = this.likedStore.likedTracks();
+      if (favs.length > 0 && !this.isPlaying()) {
+        this.currentTrack.set(favs[0]);
+        this.elapsedSeconds.set(0);
+        this.liveDurationSeconds.set(0);
+      }
+      return;
+    }
     this.elapsedSeconds.set(0);
     this.liveDurationSeconds.set(0);
     this.triggerFetch(true);
@@ -316,11 +335,25 @@ export class SoloPlayerService {
 
   setSearchDraft(query: string): void {
     this.searchDraft.set(query);
+    if (this.selectedGenre() === 'liked') {
+      return;
+    }
     this.triggerFetch(false);
   }
 
   submitSearch(): void {
+    if (this.selectedGenre() === 'liked') {
+      return;
+    }
     this.triggerFetch(true);
+  }
+
+  toggleLike(track: MusicTrack): void {
+    void this.likedStore.toggleLike(track);
+  }
+
+  isLiked(videoId: string): boolean {
+    return this.likedStore.isLiked(videoId);
   }
 
   setDateNote(note: string): void {

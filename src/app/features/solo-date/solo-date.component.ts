@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { MusicTrack } from './models/solo-date.models';
 import { SoloPlayerService } from './services/solo-player.service';
 
 @Component({
@@ -46,6 +47,12 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
   protected readonly isRainOn = this.player.isRainOn;
   protected readonly is8dOn = this.player.is8dOn;
   protected readonly isLoopOn = this.player.isLoopOn;
+  protected readonly likedTracks = this.player.likedTracks;
+  protected readonly likedIds = this.player.likedIds;
+  protected readonly likedCount = computed(() => this.likedTracks().length);
+  protected readonly isCurrentLiked = computed(() =>
+    this.likedIds().has(this.currentTrack().video_id)
+  );
 
   protected readonly activeMood = this.player.activeMood;
   protected readonly spinDuration = this.player.spinDuration;
@@ -136,6 +143,14 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
 
   protected toggleLoop(): void {
     this.player.toggleLoop();
+  }
+
+  protected toggleLike(track: MusicTrack): void {
+    this.player.toggleLike(track);
+  }
+
+  protected isLiked(videoId: string): boolean {
+    return this.likedIds().has(videoId);
   }
 
   protected onStagePointerMove(event: PointerEvent): void {

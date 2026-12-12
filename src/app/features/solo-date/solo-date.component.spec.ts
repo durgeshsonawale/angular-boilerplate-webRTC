@@ -1,5 +1,8 @@
+import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { MusicTrack } from './models/solo-date.models';
+import { LikedTracksStoreService } from './services/liked-tracks-store.service';
 import { MusicApiService } from './services/music-api.service';
 import { SoloPlayerService } from './services/solo-player.service';
 import { SoloDateComponent } from './solo-date.component';
@@ -72,9 +75,28 @@ describe('SoloDateComponent', () => {
       ),
     };
 
+    const likedTracks = signal<MusicTrack[]>([]);
+    const likedIds = computed(() => new Set<string>(likedTracks().map((t) => t.video_id)));
+    const mockLikedStore = {
+      likedTracks,
+      likedIds,
+      loadAll: jasmine.createSpy('loadAll').and.resolveTo(),
+      isLiked: (id: string) => likedIds().has(id),
+      toggleLike: async (track: MusicTrack): Promise<boolean> => {
+        const exists = likedIds().has(track.video_id);
+        likedTracks.update((list) =>
+          exists ? list.filter((t) => t.video_id !== track.video_id) : [track, ...list]
+        );
+        return !exists;
+      },
+    };
+
     await TestBed.configureTestingModule({
       imports: [SoloDateComponent],
-      providers: [{ provide: MusicApiService, useValue: mockMusicApi }],
+      providers: [
+        { provide: MusicApiService, useValue: mockMusicApi },
+        { provide: LikedTracksStoreService, useValue: mockLikedStore },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SoloDateComponent);
@@ -90,7 +112,7 @@ describe('SoloDateComponent', () => {
     expect(mockMusicApi.getMoods).toHaveBeenCalled();
     expect(mockMusicApi.getTracks).toHaveBeenCalledWith('night', 'all', '');
     expect(el.querySelectorAll('.mood-orb').length).toBe(2);
-    expect(el.querySelectorAll('.genre-chip').length).toBe(3);
+    expect(el.querySelectorAll('.genre-chip').length).toBe(4);
     expect(el.querySelector('.solo-float-meta h2')?.textContent).toContain('Midnight Drift');
   });
 
@@ -301,5 +323,27 @@ describe('SoloDateComponent', () => {
     expect(fakePlayer.seekTo).toHaveBeenCalledWith(0, true);
     expect(fakePlayer.playVideo).toHaveBeenCalled();
     expect(fakePlayer.loadVideoById).not.toHaveBeenCalled();
+  });
+
+  it('should toggle liked tracks with the heart icon and filter via liked chip', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const rowLikeButtons = el.querySelectorAll<HTMLButtonElement>('.track-row__like');
+    expect(rowLikeButtons.length).toBe(2);
+
+    rowLikeButtons[1].click();
+    fixture.detectChanges();
+
+    const likedChip = el.querySelector<HTMLButtonElement>('.genre-chip--liked');
+    expect(likedChip?.textContent).toContain('liked (1)');
+
+    const callsBefore = mockMusicApi.getTracks.calls.count();
+    likedChip?.click();
+    fixture.detectChanges();
+
+    expect(mockMusicApi.getTracks.calls.count()).toBe(callsBefore);
+    const visibleTitles = Array.from(el.querySelectorAll('.track-row__title')).map((n) =>
+      n.textContent?.trim()
+    );
+    expect(visibleTitles).toEqual(['Solar Echoes']);
   });
 });

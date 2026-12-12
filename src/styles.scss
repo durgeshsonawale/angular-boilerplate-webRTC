@@ -1412,19 +1412,13 @@ body {
 }
 
 .track-row {
-  border: none;
   width: 100%;
-  text-align: left;
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 0.8rem;
+  gap: 0.35rem;
+  padding: 0.25rem 0.45rem 0.25rem 0.25rem;
   border-radius: 1.05rem;
   background: rgb(255 255 255 / 0.045);
-  color: var(--text);
-  font-family: inherit;
-  cursor: pointer;
   transition: transform 0.2s ease, background 0.16s ease;
 
   &.is-active {
@@ -1433,6 +1427,47 @@ body {
       color-mix(in srgb, var(--mood-a) 28%, transparent),
       color-mix(in srgb, var(--mood-b) 18%, transparent)
     );
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.35rem 0.4rem 0.55rem;
+    cursor: pointer;
+  }
+
+  &__like {
+    border: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.96rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease, background 0.15s ease;
+
+    &:hover {
+      transform: scale(1.14);
+      background: rgb(255 255 255 / 0.08);
+      color: #fff;
+    }
+
+    &.is-liked {
+      color: var(--coral);
+    }
   }
 
   &__art {
@@ -1470,6 +1505,59 @@ body {
     font-size: 0.72rem;
     color: var(--muted);
   }
+}
+
+.heart-svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), fill 0.16s ease;
+
+  &--sm {
+    width: 0.78rem;
+    height: 0.78rem;
+    fill: currentColor;
+  }
+}
+
+.genre-chip--liked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.heart-btn {
+  border: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 0.065);
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease, background 0.15s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: scale(1.08);
+    color: #fff;
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  &.is-liked {
+    color: var(--coral);
+    background: rgb(255 46 99 / 0.16);
+    box-shadow: 0 0 20px -4px var(--coral);
+  }
+}
+
+.is-liked .heart-svg {
+  fill: currentColor;
+  transform: scale(1.08);
 }
 
 @media (min-width: 961px) {
