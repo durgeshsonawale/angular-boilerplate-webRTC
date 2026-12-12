@@ -11,6 +11,16 @@ import { Router, RouterLink } from '@angular/router';
 
 import { PresenceStateService } from '../../core/services/presence-state.service';
 
+interface PortalCard {
+  id: 'vibe' | 'rooms' | 'solo';
+  route: string;
+  indexLabel: string;
+  title: string;
+  description: string;
+  kbdHint?: string;
+  suffix?: string;
+}
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -35,12 +45,41 @@ export class HomeComponent {
     'DIRECT WEBRTC P2P',
     '02 // 4-SEAT STUDIO ROOMS',
     '#CODING',
+    '03 // SOLO DATE LOUNGE',
     'ZERO LOGINS',
     '#GAMING',
     'OVERLAY VIDEO CHAT',
-    '#DESIGN',
+    '#8D AUDIO',
     '60FPS MESH',
   ];
+
+  protected readonly portalCards: readonly PortalCard[] = [
+    {
+      id: 'vibe',
+      route: '/chat',
+      indexLabel: '[01 // RANDOM PAIR]',
+      title: '1:1 CAM MATCH',
+      description: 'Pair by shared #vibe tags, hop straight onto cam, and skip anytime with ',
+      kbdHint: 'ESC',
+      suffix: '.',
+    },
+    {
+      id: 'rooms',
+      route: '/rooms',
+      indexLabel: '[02 // 4-SEAT STUDIO]',
+      title: 'TOPIC ROOMS (4)',
+      description: 'Launch a 4-seat video table, share screen, and drop floating overlay chat.',
+    },
+    {
+      id: 'solo',
+      route: '/solo',
+      indexLabel: '[03 // AFTER HOURS]',
+      title: 'SOLO DATE LOUNGE',
+      description: 'Dim the lights, spin mood-matched vinyls, and vibe with 8D rain audio.',
+    },
+  ];
+
+  protected readonly carouselPasses = [false, true] as const;
 
   private readonly pointer = signal({ nx: 0, ny: 0, mx: 50, my: 50 });
 

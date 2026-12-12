@@ -24,6 +24,7 @@ describe('AppComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-ambient-canvas')).toBeTruthy();
     expect(compiled.querySelector('app-navbar')?.textContent).toContain('PEERSTREAM');
+    expect(compiled.querySelectorAll('app-navbar .mode-tab svg.tab-svg').length).toBe(4);
     expect(compiled.querySelector('router-outlet')).toBeTruthy();
   });
 });

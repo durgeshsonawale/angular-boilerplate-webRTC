@@ -186,6 +186,7 @@ export class SoloPlayerService {
   readonly playbackRate = signal<number>(1);
   readonly isRainOn = signal(false);
   readonly is8dOn = signal(false);
+  readonly isLoopOn = signal(false);
 
   readonly activeMood = computed(
     () => this.moods().find((m) => m.id === this.selectedMood()) ?? DEFAULT_MOODS[0]
@@ -390,6 +391,10 @@ export class SoloPlayerService {
     this.syncOrbitTimer();
   }
 
+  toggleLoop(): void {
+    this.isLoopOn.update((v) => !v);
+  }
+
   syncFromYtPlayer(): void {
     if (!this.ytPlayer || !this.ytReady) {
       return;
@@ -403,6 +408,7 @@ export class SoloPlayerService {
     const state = this.ytPlayer.getPlayerState?.() ?? YT_STATE.UNSTARTED;
     if (state === YT_STATE.PLAYING) {
       this.isBuffering.set(false);
+      this.endedHandledForVideo = null;
       this.stopAmbientSynthOnly();
       if (performance.now() >= this.scrubHoldUntil) {
         const current = this.ytPlayer.getCurrentTime?.() ?? 0;
@@ -418,7 +424,7 @@ export class SoloPlayerService {
       const videoId = this.currentTrack().video_id;
       if (this.endedHandledForVideo !== videoId) {
         this.endedHandledForVideo = videoId;
-        this.nextTrack();
+        this.handleTrackEnded();
       }
       return;
     }
@@ -475,6 +481,19 @@ export class SoloPlayerService {
       query: this.searchDraft().trim(),
       immediate,
     });
+  }
+
+  private handleTrackEnded(): void {
+    if (this.isLoopOn()) {
+      this.elapsedSeconds.set(0);
+      this.scrubHoldUntil = performance.now() + 750;
+      if (this.ytReady && this.ytPlayer && !this.ytEmbedFailed) {
+        this.ytPlayer.seekTo(0, true);
+        this.ytPlayer.playVideo();
+      }
+      return;
+    }
+    this.nextTrack();
   }
 
   private activateTrack(track: MusicTrack, shouldPlay: boolean): void {
@@ -543,7 +562,7 @@ export class SoloPlayerService {
     const dur = this.effectiveDurationSeconds();
     const next = this.elapsedSeconds() + deltaSec;
     if (next >= dur) {
-      this.nextTrack();
+      this.handleTrackEnded();
     } else {
       this.elapsedSeconds.set(next);
     }
@@ -631,7 +650,7 @@ export class SoloPlayerService {
               const id = this.currentTrack().video_id;
               if (this.endedHandledForVideo !== id) {
                 this.endedHandledForVideo = id;
-                this.nextTrack();
+                this.handleTrackEnded();
               }
             }
           },

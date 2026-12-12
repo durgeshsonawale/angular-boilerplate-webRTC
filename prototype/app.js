@@ -1141,6 +1141,7 @@ const soloState = {
   rate: 1,
   rainOn: false,
   orbit8dOn: false,
+  loopOn: false,
   searchQuery: '',
 };
 
@@ -1254,7 +1255,9 @@ function setSoloPlaying(playing) {
       if (!track) return;
       soloState.elapsed += soloState.rate;
       if (soloState.elapsed >= track.dur) {
-        soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+        if (!soloState.loopOn) {
+          soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+        }
         soloState.elapsed = 0;
       }
       renderSoloPlayerUi();
@@ -1287,6 +1290,7 @@ function renderSoloPlayerUi() {
   document.getElementById('solo-play').textContent = soloState.playing ? '❚❚ pause vibe' : '▶ play vibe';
   document.getElementById('solo-fx-rain').classList.toggle('is-on', soloState.rainOn);
   document.getElementById('solo-fx-8d').classList.toggle('is-on', soloState.orbit8dOn);
+  document.getElementById('solo-fx-loop').classList.toggle('is-on', soloState.loopOn);
   document.querySelectorAll('[data-fx-rate]').forEach((btn) => {
     btn.classList.toggle('is-on', Number(btn.dataset.fxRate) === soloState.rate);
   });
@@ -1471,6 +1475,11 @@ document.getElementById('solo-fx-rain').addEventListener('click', () => {
 
 document.getElementById('solo-fx-8d').addEventListener('click', () => {
   soloState.orbit8dOn = !soloState.orbit8dOn;
+  renderSoloPlayerUi();
+});
+
+document.getElementById('solo-fx-loop').addEventListener('click', () => {
+  soloState.loopOn = !soloState.loopOn;
   renderSoloPlayerUi();
 });
 

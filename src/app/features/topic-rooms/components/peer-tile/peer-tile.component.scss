@@ -1,11 +1,14 @@
 :host {
   display: flex;
+  min-height: 0;
+  min-width: 0;
 }
 
 .group-tile {
   position: relative;
   flex: 1;
-  min-height: 220px;
+  min-height: 0;
+  min-width: 0;
   border-radius: 1.5rem;
   overflow: hidden;
   background: linear-gradient(160deg, rgb(18 21 36 / 0.72), rgb(9 11 19 / 0.85));
@@ -24,17 +27,21 @@
 
 @media (max-width: 640px) {
   .group-tile {
-    min-height: 150px;
+    min-height: 160px;
   }
 }
 
 .group-tile__video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 
   &--local {
+    object-fit: cover;
     transform: scaleX(-1);
   }
 }

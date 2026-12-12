@@ -81,6 +81,10 @@ describe('SoloDateComponent', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => {
+    fixture?.destroy();
+  });
+
   it('should load ytmusicapi tracks, mood orbs, and genre chips', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(mockMusicApi.getMoods).toHaveBeenCalled();
@@ -226,7 +230,12 @@ describe('SoloDateComponent', () => {
     player.ytPlayer = fakePlayer;
 
     const el = fixture.nativeElement as HTMLElement;
+    const componentPlayer = (fixture.componentInstance as unknown as { player: SoloPlayerService }).player;
+    expect(componentPlayer).toBe(player as unknown as SoloPlayerService);
+    expect(mockMusicApi.getTracks).toHaveBeenCalled();
     const playBtn = el.querySelector<HTMLButtonElement>('.solo-play-btns .dock-btn--lime');
+    expect(playBtn).toBeTruthy();
+    expect(player.currentTrack().video_id).toBe('abc123');
     playBtn?.click();
     fixture.detectChanges();
     expect(player.isPlaying()).toBeTrue();
@@ -238,5 +247,59 @@ describe('SoloDateComponent', () => {
     expect(player.currentTrack().video_id).toBe('abc123');
     expect(fakePlayer.pauseVideo).not.toHaveBeenCalled();
     expect(fakePlayer.destroy).not.toHaveBeenCalled();
+  });
+
+  it('should replay the same track when loop is enabled and track ends', () => {
+    const player = TestBed.inject(SoloPlayerService) as unknown as {
+      ytPlayer: {
+        getPlayerState: () => number;
+        getCurrentTime: () => number;
+        getDuration: () => number;
+        loadVideoById: jasmine.Spy;
+        playVideo: jasmine.Spy;
+        pauseVideo: jasmine.Spy;
+        seekTo: jasmine.Spy;
+        setPlaybackRate: jasmine.Spy;
+        destroy: jasmine.Spy;
+      };
+      ytReady: boolean;
+      ytEmbedFailed: boolean;
+      isPlaying: { set: (val: boolean) => void };
+      isLoopOn: () => boolean;
+      currentTrack: () => { video_id: string };
+      syncFromYtPlayer: () => void;
+    };
+
+    const fakePlayer = {
+      getPlayerState: () => 0, // ENDED
+      getCurrentTime: () => 198,
+      getDuration: () => 198,
+      loadVideoById: jasmine.createSpy('loadVideoById'),
+      playVideo: jasmine.createSpy('playVideo'),
+      pauseVideo: jasmine.createSpy('pauseVideo'),
+      seekTo: jasmine.createSpy('seekTo'),
+      setPlaybackRate: jasmine.createSpy('setPlaybackRate'),
+      destroy: jasmine.createSpy('destroy'),
+    };
+    player.ytReady = true;
+    player.ytEmbedFailed = false;
+    player.ytPlayer = fakePlayer;
+    player.isPlaying.set(true);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const loopBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('.fx-pill')).find((b) =>
+      b.textContent?.includes('loop')
+    );
+    expect(loopBtn).toBeTruthy();
+    loopBtn?.click();
+    fixture.detectChanges();
+    expect(player.isLoopOn()).toBeTrue();
+
+    player.syncFromYtPlayer();
+
+    expect(player.currentTrack().video_id).toBe('abc123');
+    expect(fakePlayer.seekTo).toHaveBeenCalledWith(0, true);
+    expect(fakePlayer.playVideo).toHaveBeenCalled();
+    expect(fakePlayer.loadVideoById).not.toHaveBeenCalled();
   });
 });

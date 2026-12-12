@@ -45,6 +45,7 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
   protected readonly playbackRate = this.player.playbackRate;
   protected readonly isRainOn = this.player.isRainOn;
   protected readonly is8dOn = this.player.is8dOn;
+  protected readonly isLoopOn = this.player.isLoopOn;
 
   protected readonly activeMood = this.player.activeMood;
   protected readonly spinDuration = this.player.spinDuration;
@@ -131,6 +132,10 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
 
   protected toggle8d(): void {
     this.player.toggle8d();
+  }
+
+  protected toggleLoop(): void {
+    this.player.toggleLoop();
   }
 
   protected onStagePointerMove(event: PointerEvent): void {

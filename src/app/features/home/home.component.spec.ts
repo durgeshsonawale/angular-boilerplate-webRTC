@@ -26,10 +26,14 @@ describe('HomeComponent', () => {
     expect(el.querySelector('.viewfinder-art svg')).toBeTruthy();
     expect(el.querySelector('.vibe-marquee__track')).toBeTruthy();
 
-    const portals = Array.from(el.querySelectorAll<HTMLAnchorElement>('.portal-card'));
-    expect(portals.length).toBe(2);
+    const portals = Array.from(
+      el.querySelectorAll<HTMLAnchorElement>('.portal-card:not(.portal-card--clone)')
+    );
+    expect(portals.length).toBe(3);
     expect(portals[0].getAttribute('href')).toBe('/chat');
     expect(portals[1].getAttribute('href')).toBe('/rooms');
+    expect(portals[2].getAttribute('href')).toBe('/solo');
+    expect(el.querySelector('.portal-carousel__track')).toBeTruthy();
   });
 
   it('should update viewfinder 3D tilt transform on pointer move', () => {

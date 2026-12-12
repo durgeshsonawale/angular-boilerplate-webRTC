@@ -1,5 +1,6 @@
 .studio-home {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.15rem;
   align-content: center;
   min-height: calc(100dvh - 5.9rem);
@@ -138,106 +139,8 @@
   color: var(--muted);
 }
 
-.portal-deck {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.portal-card {
-  --card-glow: rgb(255 72 24 / 0.16);
-  --card-hover: rgb(255 72 24 / 0.28);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.1rem 1.25rem;
-  border-radius: 1.75rem;
-  background:
-    radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), var(--card-glow), transparent 65%),
-    linear-gradient(160deg, rgb(22 25 42 / 0.55), rgb(12 14 24 / 0.4));
-  backdrop-filter: var(--blur);
-  box-shadow: var(--rim), 0 24px 60px -20px rgb(0 0 0 / 0.72);
-  text-decoration: none;
-  color: var(--text);
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--rim), 0 28px 70px -18px var(--card-hover);
-
-    .portal-arrow {
-      transform: translate(3px, -3px);
-      color: var(--lime);
-    }
-  }
-
-  &--rooms {
-    --card-glow: rgb(56 249 215 / 0.15);
-    --card-hover: rgb(56 249 215 / 0.24);
-  }
-
-  &__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  &__content {
-    display: grid;
-    grid-template-columns: 165px minmax(0, 1fr);
-    align-items: center;
-    gap: 1rem;
-  }
-}
-
-.portal-index {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--cyan);
-}
-
-.portal-arrow {
-  font-size: 1.25rem;
-  font-weight: 800;
-  transition: transform 0.22s ease, color 0.2s ease;
-}
-
-.portal-art svg {
-  width: 100%;
-  height: auto;
-  display: block;
-  overflow: visible;
-}
-
-.portal-info {
-  h2 {
-    margin: 0 0 0.3rem;
-    font-family: var(--font-display);
-    font-size: 1.18rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
-
-  p {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.42;
-    color: var(--muted);
-  }
-
-  kbd {
-    padding: 0.08rem 0.35rem;
-    border-radius: 0.28rem;
-    border: 1px solid var(--border);
-    background: var(--glass-soft);
-    color: var(--text);
-    font-size: 0.72rem;
-  }
-}
-
 @media (max-width: 900px) {
-  .editorial-hero,
-  .portal-deck {
+  .editorial-hero {
     grid-template-columns: 1fr;
   }
 }
@@ -245,10 +148,5 @@
 @media (max-width: 640px) {
   .display-headline {
     font-size: 2.45rem;
-  }
-
-  .portal-card__content {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 0.75rem;
   }
 }

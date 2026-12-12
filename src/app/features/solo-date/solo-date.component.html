@@ -150,6 +150,16 @@
             >
               🎧 8d orbit
             </button>
+            <button
+              type="button"
+              class="fx-pill"
+              [class.is-on]="isLoopOn()"
+              [attr.aria-pressed]="isLoopOn()"
+              aria-label="Loop current song"
+              (click)="toggleLoop()"
+            >
+              🔁 loop
+            </button>
           </div>
         </div>
       </div>

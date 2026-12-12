@@ -32,21 +32,60 @@
         </div>
 
         <nav class="mode-switch" aria-label="Mode">
-          <button id="tab-home" type="button" class="mode-tab is-active" data-mode="home">
-            <span class="tab-idx">01</span>
-            home
+          <button
+            id="tab-home"
+            type="button"
+            class="mode-tab is-active"
+            data-mode="home"
+            aria-label="Home"
+            title="home"
+          >
+            <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 10.5L12 4l8 6.5V19a2 2 0 0 1-2 2h-3.5v-5.5a2.5 2.5 0 0 0-5 0V21H6a2 2 0 0 1-2-2z" />
+            </svg>
           </button>
-          <button id="tab-vibe" type="button" class="mode-tab" data-mode="vibe">
-            <span class="tab-idx">02</span>
-            1:1 cam
+          <button
+            id="tab-vibe"
+            type="button"
+            class="mode-tab"
+            data-mode="vibe"
+            aria-label="1:1 cam"
+            title="1:1 cam"
+          >
+            <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.75" y="6.5" width="13.5" height="11" rx="3" />
+              <path d="M16.25 10.2l4.5-2.6a1 1 0 0 1 1.5.86v7.08a1 1 0 0 1-1.5.86l-4.5-2.6z" />
+              <circle cx="8.5" cy="12" r="2" />
+            </svg>
           </button>
-          <button id="tab-rooms" type="button" class="mode-tab" data-mode="rooms">
-            <span class="tab-idx">03</span>
-            rooms (4)
+          <button
+            id="tab-rooms"
+            type="button"
+            class="mode-tab"
+            data-mode="rooms"
+            aria-label="Topic rooms"
+            title="rooms (4)"
+          >
+            <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8.5" r="3.1" />
+              <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" />
+              <circle cx="16.8" cy="9.5" r="2.4" />
+              <path d="M16.5 14.5a4.4 4.4 0 0 1 4.4 4.5" />
+            </svg>
           </button>
-          <button id="tab-solo" type="button" class="mode-tab" data-mode="solo">
-            <span class="tab-idx">04</span>
-            after hours
+          <button
+            id="tab-solo"
+            type="button"
+            class="mode-tab"
+            data-mode="solo"
+            aria-label="After hours music"
+            title="after hours"
+          >
+            <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12.4 5.1A8 8 0 1 0 18.5 15.7a6.5 6.5 0 0 1-6.1-10.6z" />
+              <path d="M18.5 9.2V4l3 1.1" />
+              <circle cx="16.8" cy="9.4" r="1.6" />
+            </svg>
           </button>
         </nav>
 
@@ -212,79 +251,181 @@
           </div>
         </div>
 
-        <section class="portal-deck choreo-4" aria-label="Choose a broadcast mode">
-          <button type="button" class="portal-card portal-card--vibe border-beam" data-goto-mode="vibe">
-            <div class="portal-card__top">
-              <span class="portal-index mono">[01 // RANDOM PAIR]</span>
-              <span class="portal-arrow">↗</span>
-            </div>
-            <div class="portal-card__content">
-              <div class="portal-art" aria-hidden="true">
-                <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="10" y="14" width="78" height="84" rx="14" fill="#ff4818" fill-opacity="0.16" stroke="#ff4818" stroke-opacity="0.68" />
-                  <rect x="132" y="14" width="78" height="84" rx="14" fill="#4361ee" fill-opacity="0.2" stroke="#5e7cff" stroke-opacity="0.68" />
-                  <g class="char char--left">
-                    <path d="M30 88 C32 72, 66 72, 68 88" fill="#ff4818" />
-                    <circle cx="49" cy="54" r="14" fill="#ffd8be" />
-                    <path d="M35 50 C38 39, 60 39, 63 50 Z" fill="#0d0f1a" />
-                    <circle cx="44" cy="54" r="1.8" fill="#0b0503" />
-                    <circle cx="54" cy="54" r="1.8" fill="#0b0503" />
-                    <path d="M44 60 Q49 64 54 60" stroke="#0b0503" stroke-width="1.8" stroke-linecap="round" />
-                  </g>
-                  <g class="char char--right">
-                    <path d="M152 88 C154 72, 188 72, 190 88" fill="#4361ee" />
-                    <circle cx="171" cy="54" r="14" fill="#f3c6a5" />
-                    <path d="M157 48 C160 37, 182 37, 185 48 Z" fill="#38f9d7" />
-                    <circle cx="166" cy="54" r="1.8" fill="#0b0503" />
-                    <circle cx="176" cy="54" r="1.8" fill="#0b0503" />
-                    <path d="M166 60 Q171 64 176 60" stroke="#0b0503" stroke-width="1.8" stroke-linecap="round" />
-                  </g>
-                  <path class="collab-arc" d="M92 56 H128" stroke="#38f9d7" stroke-width="2.4" stroke-dasharray="4 5" stroke-linecap="round" />
-                  <path class="sparkle sparkle--a" d="M112 39 L105 56 H112 L108 72 L117 53 H110 Z" fill="#ff4818" />
-                </svg>
+        <section class="portal-deck portal-carousel choreo-4" aria-label="Choose a broadcast mode">
+          <div class="portal-carousel__track">
+            <button type="button" class="portal-card portal-card--vibe border-beam" data-goto-mode="vibe">
+              <div class="portal-card__top">
+                <span class="portal-index mono">[01 // RANDOM PAIR]</span>
+                <span class="portal-arrow">↗</span>
               </div>
-              <div class="portal-info">
-                <h2>1:1 CAM MATCH</h2>
-                <p>Pair by shared #vibe tags, hop straight onto cam, and skip anytime with <kbd>ESC</kbd>.</p>
+              <div class="portal-card__content">
+                <div class="portal-art" aria-hidden="true">
+                  <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="10" y="14" width="78" height="84" rx="14" fill="#ff4818" fill-opacity="0.16" stroke="#ff4818" stroke-opacity="0.68" />
+                    <rect x="132" y="14" width="78" height="84" rx="14" fill="#4361ee" fill-opacity="0.2" stroke="#5e7cff" stroke-opacity="0.68" />
+                    <g class="char char--left">
+                      <path d="M30 88 C32 72, 66 72, 68 88" fill="#ff4818" />
+                      <circle cx="49" cy="54" r="14" fill="#ffd8be" />
+                      <path d="M35 50 C38 39, 60 39, 63 50 Z" fill="#0d0f1a" />
+                      <circle cx="44" cy="54" r="1.8" fill="#0b0503" />
+                      <circle cx="54" cy="54" r="1.8" fill="#0b0503" />
+                      <path d="M44 60 Q49 64 54 60" stroke="#0b0503" stroke-width="1.8" stroke-linecap="round" />
+                    </g>
+                    <g class="char char--right">
+                      <path d="M152 88 C154 72, 188 72, 190 88" fill="#4361ee" />
+                      <circle cx="171" cy="54" r="14" fill="#f3c6a5" />
+                      <path d="M157 48 C160 37, 182 37, 185 48 Z" fill="#38f9d7" />
+                      <circle cx="166" cy="54" r="1.8" fill="#0b0503" />
+                      <circle cx="176" cy="54" r="1.8" fill="#0b0503" />
+                      <path d="M166 60 Q171 64 176 60" stroke="#0b0503" stroke-width="1.8" stroke-linecap="round" />
+                    </g>
+                    <path class="collab-arc" d="M92 56 H128" stroke="#38f9d7" stroke-width="2.4" stroke-dasharray="4 5" stroke-linecap="round" />
+                    <path class="sparkle sparkle--a" d="M112 39 L105 56 H112 L108 72 L117 53 H110 Z" fill="#ff4818" />
+                  </svg>
+                </div>
+                <div class="portal-info">
+                  <h2>1:1 CAM MATCH</h2>
+                  <p>Pair by shared #vibe tags, hop straight onto cam, and skip anytime with <kbd>ESC</kbd>.</p>
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
 
-          <button type="button" class="portal-card portal-card--rooms border-beam" data-goto-mode="rooms">
-            <div class="portal-card__top">
-              <span class="portal-index mono">[02 // 4-SEAT STUDIO]</span>
-              <span class="portal-arrow">↗</span>
-            </div>
-            <div class="portal-card__content">
-              <div class="portal-art" aria-hidden="true">
-                <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="16" y="10" width="84" height="44" rx="10" fill="#4361ee" fill-opacity="0.22" stroke="#5e7cff" stroke-opacity="0.7" />
-                  <rect x="120" y="10" width="84" height="44" rx="10" fill="#38f9d7" fill-opacity="0.16" stroke="#38f9d7" stroke-opacity="0.7" />
-                  <rect x="16" y="60" width="84" height="44" rx="10" fill="#ff2e63" fill-opacity="0.18" stroke="#ff2e63" stroke-opacity="0.7" />
-                  <rect x="120" y="60" width="84" height="44" rx="10" fill="#ff4818" fill-opacity="0.18" stroke="#ff4818" stroke-opacity="0.7" />
-                  <circle cx="58" cy="29" r="9" fill="#ffd8be" />
-                  <path d="M43 49 C45 40, 71 40, 73 49" fill="#4361ee" />
-                  <circle cx="162" cy="29" r="9" fill="#f3c6a5" />
-                  <path d="M150 28 C150 18, 174 18, 174 28" stroke="#ff4818" stroke-width="3" stroke-linecap="round" />
-                  <path d="M147 49 C149 40, 175 40, 177 49" fill="#38f9d7" />
-                  <circle cx="58" cy="79" r="9" fill="#f3c6a5" />
-                  <path d="M43 99 C45 90, 71 90, 73 99" fill="#ff2e63" />
-                  <circle cx="162" cy="79" r="9" fill="#ffd8be" />
-                  <path d="M147 99 C149 90, 175 90, 177 99" fill="#ff4818" />
-                  <g class="bubble-float bubble-float--one">
-                    <rect x="76" y="44" width="68" height="22" rx="8" fill="#050508" fill-opacity="0.92" stroke="#ff4818" stroke-width="1.4" />
-                    <circle cx="96" cy="55" r="2.2" fill="#ff4818" />
-                    <circle cx="110" cy="55" r="2.2" fill="#38f9d7" />
-                    <circle cx="124" cy="55" r="2.2" fill="#5e7cff" />
-                  </g>
-                </svg>
+            <button type="button" class="portal-card portal-card--rooms border-beam" data-goto-mode="rooms">
+              <div class="portal-card__top">
+                <span class="portal-index mono">[02 // 4-SEAT STUDIO]</span>
+                <span class="portal-arrow">↗</span>
               </div>
-              <div class="portal-info">
-                <h2>TOPIC ROOMS (4)</h2>
-                <p>Launch a 4-seat video table, share screen, and drop floating overlay chat.</p>
+              <div class="portal-card__content">
+                <div class="portal-art" aria-hidden="true">
+                  <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="16" y="10" width="84" height="44" rx="10" fill="#4361ee" fill-opacity="0.22" stroke="#5e7cff" stroke-opacity="0.7" />
+                    <rect x="120" y="10" width="84" height="44" rx="10" fill="#38f9d7" fill-opacity="0.16" stroke="#38f9d7" stroke-opacity="0.7" />
+                    <rect x="16" y="60" width="84" height="44" rx="10" fill="#ff2e63" fill-opacity="0.18" stroke="#ff2e63" stroke-opacity="0.7" />
+                    <rect x="120" y="60" width="84" height="44" rx="10" fill="#ff4818" fill-opacity="0.18" stroke="#ff4818" stroke-opacity="0.7" />
+                    <circle cx="58" cy="29" r="9" fill="#ffd8be" />
+                    <path d="M43 49 C45 40, 71 40, 73 49" fill="#4361ee" />
+                    <circle cx="162" cy="29" r="9" fill="#f3c6a5" />
+                    <path d="M150 28 C150 18, 174 18, 174 28" stroke="#ff4818" stroke-width="3" stroke-linecap="round" />
+                    <path d="M147 49 C149 40, 175 40, 177 49" fill="#38f9d7" />
+                    <circle cx="58" cy="79" r="9" fill="#f3c6a5" />
+                    <path d="M43 99 C45 90, 71 90, 73 99" fill="#ff2e63" />
+                    <circle cx="162" cy="79" r="9" fill="#ffd8be" />
+                    <path d="M147 99 C149 90, 175 90, 177 99" fill="#ff4818" />
+                    <g class="bubble-float bubble-float--one">
+                      <rect x="76" y="44" width="68" height="22" rx="8" fill="#050508" fill-opacity="0.92" stroke="#ff4818" stroke-width="1.4" />
+                      <circle cx="96" cy="55" r="2.2" fill="#ff4818" />
+                      <circle cx="110" cy="55" r="2.2" fill="#38f9d7" />
+                      <circle cx="124" cy="55" r="2.2" fill="#5e7cff" />
+                    </g>
+                  </svg>
+                </div>
+                <div class="portal-info">
+                  <h2>TOPIC ROOMS (4)</h2>
+                  <p>Launch a 4-seat video table, share screen, and drop floating overlay chat.</p>
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+
+            <button type="button" class="portal-card portal-card--solo border-beam" data-goto-mode="solo">
+              <div class="portal-card__top">
+                <span class="portal-index mono">[03 // AFTER HOURS]</span>
+                <span class="portal-arrow">↗</span>
+              </div>
+              <div class="portal-card__content">
+                <div class="portal-art" aria-hidden="true">
+                  <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="14" y="14" width="192" height="84" rx="16" fill="#a855f7" fill-opacity="0.14" stroke="#a855f7" stroke-opacity="0.6" />
+                    <circle cx="62" cy="56" r="28" fill="#0d0f1a" stroke="#38f9d7" stroke-opacity="0.5" stroke-width="1.5" />
+                    <circle cx="62" cy="56" r="20" stroke="#ffffff" stroke-opacity="0.16" stroke-dasharray="4 3" />
+                    <circle cx="62" cy="56" r="10" fill="#a855f7" />
+                    <circle cx="62" cy="56" r="3" fill="#050508" />
+                    <g class="char char--right">
+                      <path d="M134 90 C137 72, 175 72, 178 90" fill="#a855f7" />
+                      <path d="M138 52 C138 35, 174 35, 174 52" stroke="#38f9d7" stroke-width="4.2" stroke-linecap="round" />
+                      <circle cx="156" cy="56" r="14" fill="#ffd8be" />
+                      <path d="M142 52 C145 41, 167 41, 170 52 Z" fill="#0d0f1a" />
+                      <rect x="134" y="50" width="6" height="12" rx="3" fill="#38f9d7" />
+                      <rect x="172" y="50" width="6" height="12" rx="3" fill="#38f9d7" />
+                      <path d="M149 56 Q152 59 155 56 M158 56 Q161 59 164 56" stroke="#0b0503" stroke-width="1.7" stroke-linecap="round" />
+                      <path d="M151 63 Q156 67 161 63" stroke="#0b0503" stroke-width="1.8" stroke-linecap="round" />
+                    </g>
+                    <path class="collab-arc" d="M92 52 C108 38, 120 38, 132 52" stroke="#a855f7" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round" />
+                    <g class="sparkle sparkle--a">
+                      <path d="M112 36 V24 L120 27" stroke="#38f9d7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                      <circle cx="109" cy="36" r="3" fill="#38f9d7" />
+                    </g>
+                  </svg>
+                </div>
+                <div class="portal-info">
+                  <h2>SOLO DATE LOUNGE</h2>
+                  <p>Dim the lights, spin mood-matched vinyls, and vibe with 8D rain audio.</p>
+                </div>
+              </div>
+            </button>
+
+            <!-- Seamless Loop Clones -->
+            <button type="button" class="portal-card portal-card--vibe portal-card--clone border-beam" data-goto-mode="vibe" tabindex="-1" aria-hidden="true">
+              <div class="portal-card__top">
+                <span class="portal-index mono">[01 // RANDOM PAIR]</span>
+                <span class="portal-arrow">↗</span>
+              </div>
+              <div class="portal-card__content">
+                <div class="portal-art" aria-hidden="true">
+                  <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="10" y="14" width="78" height="84" rx="14" fill="#ff4818" fill-opacity="0.16" stroke="#ff4818" stroke-opacity="0.68" />
+                    <rect x="132" y="14" width="78" height="84" rx="14" fill="#4361ee" fill-opacity="0.2" stroke="#5e7cff" stroke-opacity="0.68" />
+                    <circle cx="49" cy="54" r="14" fill="#ffd8be" />
+                    <circle cx="171" cy="54" r="14" fill="#f3c6a5" />
+                  </svg>
+                </div>
+                <div class="portal-info">
+                  <h2>1:1 CAM MATCH</h2>
+                  <p>Pair by shared #vibe tags, hop straight onto cam, and skip anytime with <kbd>ESC</kbd>.</p>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="portal-card portal-card--rooms portal-card--clone border-beam" data-goto-mode="rooms" tabindex="-1" aria-hidden="true">
+              <div class="portal-card__top">
+                <span class="portal-index mono">[02 // 4-SEAT STUDIO]</span>
+                <span class="portal-arrow">↗</span>
+              </div>
+              <div class="portal-card__content">
+                <div class="portal-art" aria-hidden="true">
+                  <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="16" y="10" width="84" height="44" rx="10" fill="#4361ee" fill-opacity="0.22" stroke="#5e7cff" stroke-opacity="0.7" />
+                    <rect x="120" y="10" width="84" height="44" rx="10" fill="#38f9d7" fill-opacity="0.16" stroke="#38f9d7" stroke-opacity="0.7" />
+                    <rect x="16" y="60" width="84" height="44" rx="10" fill="#ff2e63" fill-opacity="0.18" stroke="#ff2e63" stroke-opacity="0.7" />
+                    <rect x="120" y="60" width="84" height="44" rx="10" fill="#ff4818" fill-opacity="0.18" stroke="#ff4818" stroke-opacity="0.7" />
+                  </svg>
+                </div>
+                <div class="portal-info">
+                  <h2>TOPIC ROOMS (4)</h2>
+                  <p>Launch a 4-seat video table, share screen, and drop floating overlay chat.</p>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="portal-card portal-card--solo portal-card--clone border-beam" data-goto-mode="solo" tabindex="-1" aria-hidden="true">
+              <div class="portal-card__top">
+                <span class="portal-index mono">[03 // AFTER HOURS]</span>
+                <span class="portal-arrow">↗</span>
+              </div>
+              <div class="portal-card__content">
+                <div class="portal-art" aria-hidden="true">
+                  <svg viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="14" y="14" width="192" height="84" rx="16" fill="#a855f7" fill-opacity="0.14" stroke="#a855f7" stroke-opacity="0.6" />
+                    <circle cx="62" cy="56" r="28" fill="#0d0f1a" stroke="#38f9d7" stroke-opacity="0.5" stroke-width="1.5" />
+                    <circle cx="62" cy="56" r="10" fill="#a855f7" />
+                  </svg>
+                </div>
+                <div class="portal-info">
+                  <h2>SOLO DATE LOUNGE</h2>
+                  <p>Dim the lights, spin mood-matched vinyls, and vibe with 8D rain audio.</p>
+                </div>
+              </div>
+            </button>
+          </div>
         </section>
       </main>
 
@@ -636,6 +777,7 @@
                   <button type="button" class="fx-pill" data-fx-rate="1.15">1.15× boost</button>
                   <button id="solo-fx-rain" type="button" class="fx-pill">🌧 rain</button>
                   <button id="solo-fx-8d" type="button" class="fx-pill">🎧 8d orbit</button>
+                  <button id="solo-fx-loop" type="button" class="fx-pill">🔁 loop</button>
                 </div>
               </div>
             </div>

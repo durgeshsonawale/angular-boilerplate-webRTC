@@ -19,23 +19,54 @@
       routerLink="/"
       routerLinkActive="is-active"
       [routerLinkActiveOptions]="{ exact: true }"
+      aria-label="Home"
+      title="home"
     >
-      <span class="tab-idx">01</span>
-      home
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 10.5L12 4l8 6.5V19a2 2 0 0 1-2 2h-3.5v-5.5a2.5 2.5 0 0 0-5 0V21H6a2 2 0 0 1-2-2z" />
+      </svg>
     </a>
-    <a class="mode-tab" routerLink="/chat" routerLinkActive="is-active">
-      <span class="tab-idx">02</span>
-      1:1 cam
+    <a
+      class="mode-tab"
+      routerLink="/chat"
+      routerLinkActive="is-active"
+      aria-label="1:1 cam"
+      title="1:1 cam"
+    >
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2.75" y="6.5" width="13.5" height="11" rx="3" />
+        <path d="M16.25 10.2l4.5-2.6a1 1 0 0 1 1.5.86v7.08a1 1 0 0 1-1.5.86l-4.5-2.6z" />
+        <circle cx="8.5" cy="12" r="2" />
+      </svg>
     </a>
-    <a class="mode-tab" routerLink="/rooms" routerLinkActive="is-active">
-      <span class="tab-idx">03</span>
-      rooms (4)
+    <a
+      class="mode-tab"
+      routerLink="/rooms"
+      routerLinkActive="is-active"
+      aria-label="Topic rooms"
+      title="rooms (4)"
+    >
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="9" cy="8.5" r="3.1" />
+        <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" />
+        <circle cx="16.8" cy="9.5" r="2.4" />
+        <path d="M16.5 14.5a4.4 4.4 0 0 1 4.4 4.5" />
+      </svg>
     </a>
-    <a class="mode-tab" routerLink="/solo" routerLinkActive="is-active">
-      <span class="tab-idx">04</span>
-      after hours
+    <a
+      class="mode-tab"
+      routerLink="/solo"
+      routerLinkActive="is-active"
+      aria-label="After hours music"
+      title="after hours"
+    >
+      <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12.4 5.1A8 8 0 1 0 18.5 15.7a6.5 6.5 0 0 1-6.1-10.6z" />
+        <path d="M18.5 9.2V4l3 1.1" />
+        <circle cx="16.8" cy="9.4" r="1.6" />
+      </svg>
       @if (isMusicPlaying()) {
-        <span class="tab-note" aria-label="Music playing">♪</span>
+        <span class="tab-playing-dot" aria-label="Music playing"></span>
       }
     </a>
   </nav>

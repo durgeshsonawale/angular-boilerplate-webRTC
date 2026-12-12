@@ -191,29 +191,33 @@ body {
 }
 
 .mode-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
+  justify-content: center;
   border: none;
   background: transparent;
   color: var(--muted);
   font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 0.44rem 0.92rem;
+  padding: 0.5rem 0.95rem;
   border-radius: 0.62rem;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.2s ease, transform 0.2s ease;
+  transition: color 0.15s ease, background 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.mode-tab .tab-idx {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  opacity: 0.65;
+.tab-svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .mode-tab:hover {
   color: var(--text);
+  transform: translateY(-1px);
 }
 
 .mode-tab.is-active {
@@ -1736,6 +1740,7 @@ body {
 /* Solaris Studio Homepage & Portals */
 .studio-home {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.15rem;
   align-content: center;
   min-height: calc(100dvh - 7.5rem);
@@ -1959,12 +1964,37 @@ body {
 }
 
 .portal-deck {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding-block: 0.35rem;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+
+.portal-carousel__track {
+  display: flex;
   gap: 1rem;
+  width: max-content;
+  animation: portalCarouselLoop 24s linear infinite;
+  animation-play-state: paused;
+}
+
+.portal-carousel:hover .portal-carousel__track,
+.portal-carousel:focus-within .portal-carousel__track {
+  animation-play-state: running;
+}
+
+@keyframes portalCarouselLoop {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(-50% - 0.5rem), 0, 0);
+  }
 }
 
 .portal-card {
+  flex: 0 0 clamp(330px, 38vw, 490px);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -2057,7 +2087,6 @@ body {
 
 @media (max-width: 960px) {
   .editorial-hero,
-  .portal-deck,
   .rooms-lobby-split {
     grid-template-columns: 1fr;
   }
@@ -2213,6 +2242,40 @@ body {
   box-shadow:
     var(--rim),
     0 28px 70px -18px rgb(56 249 215 / 0.24);
+}
+
+.portal-card--solo {
+  background:
+    radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgb(168 85 247 / 0.2), transparent 65%),
+    linear-gradient(160deg, rgb(22 25 42 / 0.55), rgb(12 14 24 / 0.4));
+}
+
+.portal-card--solo:hover {
+  box-shadow:
+    var(--rim),
+    0 28px 70px -18px rgb(168 85 247 / 0.32);
+}
+
+@media (hover: none), (max-width: 960px) {
+  .portal-deck {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    mask-image: none;
+  }
+
+  .portal-carousel__track {
+    animation: none;
+  }
+
+  .portal-card--clone {
+    display: none;
+  }
+
+  .portal-card {
+    flex: 0 0 min(86vw, 420px);
+    scroll-snap-align: start;
+  }
 }
 
 /* 1:1 Broadcast Stage: Seamless Luminous Space */
@@ -2386,14 +2449,13 @@ body {
   order: 3;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.28rem;
 }
 
 .app-frame.is-mobile-preview .mode-tab {
   justify-content: center;
-  padding: 0.42rem 0.5rem;
-  font-size: 0.74rem;
+  padding: 0.48rem 0.35rem;
 }
 
 .app-frame.is-mobile-preview .handle-input {
@@ -2401,10 +2463,29 @@ body {
 }
 
 .app-frame.is-mobile-preview .editorial-hero,
-.app-frame.is-mobile-preview .portal-deck,
 .app-frame.is-mobile-preview .rooms-lobby-split,
 .app-frame.is-mobile-preview .vibe-deck {
   grid-template-columns: 1fr;
+}
+
+.app-frame.is-mobile-preview .portal-deck {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  mask-image: none;
+}
+
+.app-frame.is-mobile-preview .portal-carousel__track {
+  animation: none;
+}
+
+.app-frame.is-mobile-preview .portal-card--clone {
+  display: none;
+}
+
+.app-frame.is-mobile-preview .portal-card {
+  flex: 0 0 min(86vw, 335px);
+  scroll-snap-align: start;
 }
 
 .app-frame.is-mobile-preview .display-headline {
@@ -2544,14 +2625,13 @@ body {
     order: 3;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.28rem;
   }
 
   .mode-tab {
     justify-content: center;
-    padding: 0.42rem 0.5rem;
-    font-size: 0.74rem;
+    padding: 0.48rem 0.35rem;
   }
 
   .handle-input {
