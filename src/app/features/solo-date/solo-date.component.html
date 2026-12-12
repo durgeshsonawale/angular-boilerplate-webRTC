@@ -9,17 +9,9 @@
   <header class="solo-topbar">
     <div class="solo-title-group">
       <span class="mono solo-eyebrow">AFTER HOURS // SOLO DATE RITUAL</span>
-      <span class="mini-tag mono">
-        {{
-          isBuffering()
-            ? 'BUFFERING STREAM...'
-            : isLoading()
-              ? 'FETCHING YTMUSIC...'
-              : dataSource() === 'ytmusicapi'
-                ? 'YTMUSICAPI LIVE'
-                : 'YTMUSICAPI READY'
-        }}
-      </span>
+      @if (isBuffering()) {
+        <span class="mini-tag mono">BUFFERING...</span>
+      }
     </div>
 
     <div class="mood-orbs" role="tablist" aria-label="Choose your mood">

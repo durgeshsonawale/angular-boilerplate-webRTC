@@ -136,7 +136,6 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
   private readonly fetchedQuery = signal('');
   protected readonly currentTrack = signal<MusicTrack>(LOCAL_FALLBACK_TRACKS[0]);
   protected readonly isLoading = signal(false);
-  protected readonly dataSource = signal<'ytmusicapi' | 'fallback'>('fallback');
 
   protected readonly isPlaying = signal(false);
   protected readonly isBuffering = signal(false);
@@ -373,10 +372,8 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
       .subscribe(({ res, rawQuery }) => {
         this.isLoading.set(false);
         if (!res) {
-          this.dataSource.set('fallback');
           return;
         }
-        this.dataSource.set(res.source);
         this.fetchedQuery.set(rawQuery);
         this.loadedTracks.set(res.tracks);
         if (res.tracks.length > 0 && !this.isPlaying()) {
