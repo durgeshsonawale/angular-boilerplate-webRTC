@@ -1560,6 +1560,84 @@ body {
   transform: scale(1.08);
 }
 
+.listener-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--mood-a) 16%, rgb(10 12 22 / 0.72)),
+    color-mix(in srgb, var(--mood-b) 12%, rgb(10 12 22 / 0.72))
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 0 22px -6px color-mix(in srgb, var(--mood-b) 45%, transparent);
+
+  &.is-live {
+    color: var(--text);
+
+    .listener-pill__eq span {
+      animation: listenerBar 0.85s ease-in-out infinite alternate;
+    }
+  }
+
+  &__eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+
+    span {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--mood-b);
+
+      &:nth-child(2) {
+        height: 9px;
+        background: var(--mood-a);
+        animation-delay: 0.18s;
+      }
+
+      &:nth-child(3) {
+        height: 6px;
+        background: var(--cyan);
+        animation-delay: 0.34s;
+      }
+    }
+  }
+}
+
+@keyframes listenerBar {
+  from {
+    height: 3px;
+  }
+  to {
+    height: 11px;
+  }
+}
+
+.fx-pill--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.fx-svg {
+  width: 0.82rem;
+  height: 0.82rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 @media (min-width: 961px) {
   .solo-queue-panel {
     height: 0;

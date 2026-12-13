@@ -11,6 +11,7 @@ describe('SoloDateComponent', () => {
   let mockMusicApi: {
     getMoods: jasmine.Spy;
     getTracks: jasmine.Spy;
+    pingListener: jasmine.Spy;
   };
   let fixture: ComponentFixture<SoloDateComponent>;
 
@@ -73,6 +74,7 @@ describe('SoloDateComponent', () => {
           ],
         })
       ),
+      pingListener: jasmine.createSpy('pingListener').and.returnValue(of({ active_listeners: 3 })),
     };
 
     const likedTracks = signal<MusicTrack[]>([]);
@@ -345,5 +347,27 @@ describe('SoloDateComponent', () => {
       n.textContent?.trim()
     );
     expect(visibleTitles).toEqual(['Solar Echoes']);
+  });
+
+  it('should display active listener counter and shuffle to a different track', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(mockMusicApi.pingListener).toHaveBeenCalled();
+    expect(el.querySelector('.listener-pill')?.textContent).toContain('3 LISTENING');
+
+    const shuffleBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('.fx-pill')).find((b) =>
+      b.textContent?.includes('shuffle')
+    );
+    expect(shuffleBtn).toBeTruthy();
+    shuffleBtn?.click();
+    fixture.detectChanges();
+
+    const player = TestBed.inject(SoloPlayerService);
+    expect(player.isShuffleOn()).toBeTrue();
+
+    const nextBtn = el.querySelector<HTMLButtonElement>('button[aria-label="Next track"]');
+    nextBtn?.click();
+    fixture.detectChanges();
+
+    expect(player.currentTrack().video_id).toBe('xyz789');
   });
 });

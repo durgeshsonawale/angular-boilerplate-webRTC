@@ -47,6 +47,8 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
   protected readonly isRainOn = this.player.isRainOn;
   protected readonly is8dOn = this.player.is8dOn;
   protected readonly isLoopOn = this.player.isLoopOn;
+  protected readonly isShuffleOn = this.player.isShuffleOn;
+  protected readonly activeListeners = this.player.activeListeners;
   protected readonly likedTracks = this.player.likedTracks;
   protected readonly likedIds = this.player.likedIds;
   protected readonly likedCount = computed(() => this.likedTracks().length);
@@ -69,6 +71,7 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
   constructor() {
     // Only stop the view's canvas animation loop on route leave; audio & YT player persist.
     this.destroyRef.onDestroy(() => {
+      this.player.setLoungeViewActive(false);
       if (this.vizRaf) {
         window.cancelAnimationFrame(this.vizRaf);
         this.vizRaf = 0;
@@ -78,6 +81,7 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.player.ensureInitialized();
+    this.player.setLoungeViewActive(true);
   }
 
   ngAfterViewInit(): void {
@@ -143,6 +147,10 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
 
   protected toggleLoop(): void {
     this.player.toggleLoop();
+  }
+
+  protected toggleShuffle(): void {
+    this.player.toggleShuffle();
   }
 
   protected toggleLike(track: MusicTrack): void {

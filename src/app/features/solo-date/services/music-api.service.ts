@@ -1,7 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
-import { MusicMoodListResponse, MusicTracksResponse } from '../models/solo-date.models';
+import {
+  ListenerCountResponse,
+  MusicMoodListResponse,
+  MusicTracksResponse,
+} from '../models/solo-date.models';
 
 @Injectable({
   providedIn: 'root',
@@ -19,6 +23,13 @@ export class MusicApiService {
       genre,
       q: query,
       limit,
+    });
+  }
+
+  pingListener(clientId: string, active: boolean): Observable<ListenerCountResponse> {
+    return this.api.post<ListenerCountResponse>('/music/listeners/ping', {
+      client_id: clientId,
+      active,
     });
   }
 }

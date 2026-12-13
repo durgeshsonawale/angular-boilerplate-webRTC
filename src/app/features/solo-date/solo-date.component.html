@@ -9,6 +9,19 @@
   <header class="solo-topbar">
     <div class="solo-title-group">
       <span class="mono solo-eyebrow">AFTER HOURS // SOLO DATE RITUAL</span>
+      <span
+        class="listener-pill"
+        [class.is-live]="isPlaying() || activeListeners() > 0"
+        aria-live="polite"
+        title="Current active After Hours listeners"
+      >
+        <span class="listener-pill__eq" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="mono">
+          {{ activeListeners() }} {{ activeListeners() === 1 ? 'LISTENER' : 'LISTENING' }}
+        </span>
+      </span>
       @if (isBuffering()) {
         <span class="mini-tag mono">BUFFERING...</span>
       }
@@ -173,6 +186,19 @@
               (click)="toggleLoop()"
             >
               🔁 loop
+            </button>
+            <button
+              type="button"
+              class="fx-pill fx-pill--icon"
+              [class.is-on]="isShuffleOn()"
+              [attr.aria-pressed]="isShuffleOn()"
+              aria-label="Shuffle playlist"
+              (click)="toggleShuffle()"
+            >
+              <svg class="fx-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+              </svg>
+              shuffle
             </button>
           </div>
         </div>

@@ -35,3 +35,7 @@ export interface MusicTracksResponse {
   source: 'ytmusicapi' | 'fallback';
   tracks: MusicTrack[];
 }
+
+export interface ListenerCountResponse {
+  active_listeners: number;
+}

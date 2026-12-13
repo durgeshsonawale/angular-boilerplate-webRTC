@@ -1142,6 +1142,7 @@ const soloState = {
   rainOn: false,
   orbit8dOn: false,
   loopOn: false,
+  shuffleOn: false,
   searchQuery: '',
 };
 
@@ -1256,7 +1257,15 @@ function setSoloPlaying(playing) {
       soloState.elapsed += soloState.rate;
       if (soloState.elapsed >= track.dur) {
         if (!soloState.loopOn) {
-          soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+          if (soloState.shuffleOn && soloState.tracks.length > 1) {
+            let nextIdx = soloState.activeIdx;
+            while (nextIdx === soloState.activeIdx) {
+              nextIdx = Math.floor(Math.random() * soloState.tracks.length);
+            }
+            soloState.activeIdx = nextIdx;
+          } else {
+            soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+          }
         }
         soloState.elapsed = 0;
       }
@@ -1291,6 +1300,7 @@ function renderSoloPlayerUi() {
   document.getElementById('solo-fx-rain').classList.toggle('is-on', soloState.rainOn);
   document.getElementById('solo-fx-8d').classList.toggle('is-on', soloState.orbit8dOn);
   document.getElementById('solo-fx-loop').classList.toggle('is-on', soloState.loopOn);
+  document.getElementById('solo-fx-shuffle').classList.toggle('is-on', soloState.shuffleOn);
   document.querySelectorAll('[data-fx-rate]').forEach((btn) => {
     btn.classList.toggle('is-on', Number(btn.dataset.fxRate) === soloState.rate);
   });
@@ -1446,7 +1456,15 @@ document.getElementById('solo-prev').addEventListener('click', () => {
   renderSoloPlayerUi();
 });
 document.getElementById('solo-next').addEventListener('click', () => {
-  soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+  if (soloState.shuffleOn && soloState.tracks.length > 1) {
+    let nextIdx = soloState.activeIdx;
+    while (nextIdx === soloState.activeIdx) {
+      nextIdx = Math.floor(Math.random() * soloState.tracks.length);
+    }
+    soloState.activeIdx = nextIdx;
+  } else {
+    soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+  }
   soloState.elapsed = 0;
   if (soloState.playing) setSoloPlaying(true);
   renderSoloPlayerUi();
@@ -1483,6 +1501,11 @@ document.getElementById('solo-fx-loop').addEventListener('click', () => {
   renderSoloPlayerUi();
 });
 
+document.getElementById('solo-fx-shuffle').addEventListener('click', () => {
+  soloState.shuffleOn = !soloState.shuffleOn;
+  renderSoloPlayerUi();
+});
+
 document.getElementById('solo-track-list').addEventListener('click', (e) => {
   const row = e.target.closest('[data-solo-track]');
   if (!row) return;
@@ -1498,7 +1521,6 @@ function applyLocalSoloFilter(query) {
   const q = query.trim().toLowerCase();
   if (!q) {
     applyMoodAndGenreTracks();
-    document.getElementById('solo-audius-status').textContent = 'AUDIUS-PY READY';
     renderSoloPlayerUi();
     return false;
   }
@@ -1511,9 +1533,6 @@ function applyLocalSoloFilter(query) {
   soloState.tracks = filtered;
   soloState.activeIdx = 0;
   soloState.elapsed = 0;
-  document.getElementById('solo-audius-status').textContent = filtered.length
-    ? `FILTERED (${filtered.length})`
-    : 'SEARCHING...';
   renderSoloPlayerUi();
   return true;
 }
@@ -1533,14 +1552,11 @@ document.getElementById('solo-search-form').addEventListener('submit', async (e)
   e.preventDefault();
   clearTimeout(soloSearchDebounce);
   const q = document.getElementById('solo-search-input').value.trim();
-  const statusEl = document.getElementById('solo-audius-status');
   if (!q) {
     applyMoodAndGenreTracks();
-    statusEl.textContent = 'AUDIUS-PY READY';
     renderSoloPlayerUi();
     return;
   }
-  statusEl.textContent = 'QUERYING AUDIUS...';
   try {
     const res = await fetch(
       `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6`
@@ -1559,7 +1575,6 @@ document.getElementById('solo-search-form').addEventListener('submit', async (e)
       soloState.tracks = list;
       soloState.activeIdx = 0;
       soloState.elapsed = 0;
-      statusEl.textContent = `AUDIUS LIVE (${list.length})`;
       renderSoloPlayerUi();
       return;
     }
@@ -1573,7 +1588,6 @@ document.getElementById('solo-search-form').addEventListener('submit', async (e)
   soloState.tracks = filtered.length ? filtered : [{ id: 'aud-custom', title: q, artist: '@audius.search', emoji: '✨', dur: 192, bpm: 95, plays: 'LIVE' }];
   soloState.activeIdx = 0;
   soloState.elapsed = 0;
-  statusEl.textContent = 'AUDIUS-PY MATCH';
   renderSoloPlayerUi();
 });
 

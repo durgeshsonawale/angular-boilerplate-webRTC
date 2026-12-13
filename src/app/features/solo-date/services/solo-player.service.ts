@@ -192,6 +192,8 @@ export class SoloPlayerService {
   readonly isRainOn = signal(false);
   readonly is8dOn = signal(false);
   readonly isLoopOn = signal(false);
+  readonly isShuffleOn = signal(false);
+  readonly activeListeners = signal(0);
 
   readonly activeMood = computed(
     () => this.moods().find((m) => m.id === this.selectedMood()) ?? DEFAULT_MOODS[0]
@@ -232,6 +234,14 @@ export class SoloPlayerService {
 
   private hostElement: HTMLElement | null = null;
   private initialized = false;
+  private inLoungeView = false;
+  private listenerTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly listenerClientId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `listener-${Math.random().toString(36).slice(2, 10)}`;
+  private shuffleHistory: string[] = [];
+  private shuffledCycleIds = new Set<string>();
 
   private audioCtx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -377,6 +387,14 @@ export class SoloPlayerService {
     if (!list.length) {
       return;
     }
+    if (this.isShuffleOn() && this.shuffleHistory.length > 0) {
+      const prevId = this.shuffleHistory.pop();
+      const prevTrack = list.find((t) => t.video_id === prevId);
+      if (prevTrack) {
+        this.activateTrack(prevTrack, this.isPlaying());
+        return;
+      }
+    }
     const idx = list.findIndex((t) => t.video_id === this.currentTrack().video_id);
     const prevIdx = idx <= 0 ? list.length - 1 : idx - 1;
     this.activateTrack(list[prevIdx], this.isPlaying());
@@ -385,6 +403,21 @@ export class SoloPlayerService {
   nextTrack(): void {
     const list = this.tracks();
     if (!list.length) {
+      return;
+    }
+    if (this.isShuffleOn() && list.length > 1) {
+      const currentId = this.currentTrack().video_id;
+      this.shuffledCycleIds.add(currentId);
+      let pool = list.filter((t) => !this.shuffledCycleIds.has(t.video_id));
+      if (!pool.length) {
+        this.shuffledCycleIds.clear();
+        this.shuffledCycleIds.add(currentId);
+        pool = list.filter((t) => t.video_id !== currentId);
+      }
+      const picked = pool[Math.floor(Math.random() * pool.length)] ?? list[0];
+      this.shuffleHistory = [...this.shuffleHistory.slice(-29), currentId];
+      this.shuffledCycleIds.add(picked.video_id);
+      this.activateTrack(picked, this.isPlaying());
       return;
     }
     const idx = list.findIndex((t) => t.video_id === this.currentTrack().video_id);
@@ -426,6 +459,22 @@ export class SoloPlayerService {
 
   toggleLoop(): void {
     this.isLoopOn.update((v) => !v);
+  }
+
+  toggleShuffle(): void {
+    const next = !this.isShuffleOn();
+    this.isShuffleOn.set(next);
+    this.shuffledCycleIds.clear();
+    if (next) {
+      this.shuffledCycleIds.add(this.currentTrack().video_id);
+    } else {
+      this.shuffleHistory = [];
+    }
+  }
+
+  setLoungeViewActive(active: boolean): void {
+    this.inLoungeView = active;
+    this.refreshListenerPresence();
   }
 
   syncFromYtPlayer(): void {
@@ -546,6 +595,7 @@ export class SoloPlayerService {
   private setPlaying(playing: boolean): void {
     this.isPlaying.set(playing);
     this.clearTimers();
+    this.refreshListenerPresence();
 
     if (!playing) {
       this.isBuffering.set(false);
@@ -873,8 +923,42 @@ export class SoloPlayerService {
     }
   }
 
+  private refreshListenerPresence(): void {
+    const active = this.inLoungeView || this.isPlaying();
+    if (active && this.activeListeners() === 0) {
+      this.activeListeners.set(1);
+    }
+
+    if (active && !this.listenerTimer) {
+      this.listenerTimer = setInterval(() => this.sendListenerPing(true), 20000);
+    } else if (!active && this.listenerTimer) {
+      clearInterval(this.listenerTimer);
+      this.listenerTimer = null;
+    }
+
+    this.sendListenerPing(active);
+  }
+
+  private sendListenerPing(active: boolean): void {
+    if (!this.musicApi?.pingListener) {
+      this.activeListeners.set(active ? 1 : 0);
+      return;
+    }
+    this.musicApi
+      .pingListener(this.listenerClientId, active)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.activeListeners.set(res.active_listeners),
+        error: () => this.activeListeners.set(active ? 1 : 0),
+      });
+  }
+
   private teardownAudioAndPlayer(): void {
     this.clearTimers();
+    if (this.listenerTimer) {
+      clearInterval(this.listenerTimer);
+      this.listenerTimer = null;
+    }
     if (this.orbitTimer) {
       clearInterval(this.orbitTimer);
       this.orbitTimer = null;
