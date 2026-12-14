@@ -1,0 +1,49 @@
+{
+  "name": "PEERSTREAM // Live P2P Studio",
+  "short_name": "PEERSTREAM",
+  "description": "Zero-login 1:1 P2P video matching, 4-seat topic rooms, and After Hours synced music sanctuary.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#050508",
+  "background_color": "#050508",
+  "categories": ["social", "music", "entertainment"],
+  "icons": [
+    {
+      "src": "icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "1:1 Cam Match",
+      "short_name": "1:1 Cam",
+      "url": "/chat"
+    },
+    {
+      "name": "Topic Rooms",
+      "short_name": "Rooms",
+      "url": "/rooms"
+    },
+    {
+      "name": "After Hours Lounge",
+      "short_name": "After Hours",
+      "url": "/solo"
+    }
+  ]
+}

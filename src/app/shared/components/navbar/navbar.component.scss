@@ -140,6 +140,36 @@
   animation: pulse 1.3s ease-in-out infinite;
 }
 
+.bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pwa-pill {
+  border: none;
+  border-radius: 0.72rem;
+  padding: 0.3rem 0.62rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--cyan);
+  background: rgb(56 249 215 / 0.12);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.16s ease, background 0.16s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    background: rgb(56 249 215 / 0.22);
+  }
+
+  &--update {
+    color: #fff;
+    background: var(--lime);
+  }
+}
+
 .handle-pill {
   display: inline-flex;
   align-items: center;
@@ -210,6 +240,16 @@
     min-width: 0;
     justify-content: center;
     padding: 0.48rem 0.35rem;
+  }
+
+  .bar-right {
+    min-width: 0;
+    gap: 0.32rem;
+  }
+
+  .pwa-pill {
+    padding: 0.25rem 0.48rem;
+    font-size: 0.62rem;
   }
 
   .handle-pill {

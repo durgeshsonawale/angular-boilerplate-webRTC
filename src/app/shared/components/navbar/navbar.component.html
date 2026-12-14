@@ -71,15 +71,27 @@
     </a>
   </nav>
 
-  <label class="handle-pill" title="Display handle for topic rooms">
-    <span class="handle-prefix">ID://&#64;</span>
-    <input
-      type="text"
-      class="handle-input"
-      [value]="handle()"
-      maxlength="20"
-      aria-label="Your display handle"
-      (input)="onHandleInput($event)"
-    />
-  </label>
+  <div class="bar-right">
+    @if (updateAvailable()) {
+      <button type="button" class="pwa-pill pwa-pill--update" (click)="applyUpdate()">
+        ↻ update
+      </button>
+    } @else if (canInstall()) {
+      <button type="button" class="pwa-pill" title="Install PEERSTREAM app" (click)="installApp()">
+        ⬇ install
+      </button>
+    }
+
+    <label class="handle-pill" title="Display handle for topic rooms">
+      <span class="handle-prefix">ID://&#64;</span>
+      <input
+        type="text"
+        class="handle-input"
+        [value]="handle()"
+        maxlength="20"
+        aria-label="Your display handle"
+        (input)="onHandleInput($event)"
+      />
+    </label>
+  </div>
 </header>
