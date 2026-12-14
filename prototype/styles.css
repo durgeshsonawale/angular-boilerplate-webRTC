@@ -3683,3 +3683,441 @@ body {
     height: 11px;
   }
 }
+
+/* =========================================================
+   OPTIONAL DUO CO-LISTEN INSIDE AFTER HOURS (#view-solo)
+   ========================================================= */
+.duo-invite-pill,
+.duo-sync-pill,
+.duo-dj-badge {
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text);
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.duo-invite-pill {
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.duo-invite-pill:hover,
+.duo-invite-pill.is-active {
+  transform: translateY(-1px);
+  color: #fff;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--mood-a) 38%, rgb(10 12 22 / 0.8)),
+    color-mix(in srgb, var(--mood-b) 28%, rgb(10 12 22 / 0.8))
+  );
+  box-shadow: 0 0 22px -6px var(--mood-b);
+}
+
+.duo-invite-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mood-b);
+  box-shadow: 0 0 10px var(--mood-b);
+}
+
+.duo-sync-pill {
+  color: var(--mood-b);
+  background: color-mix(in srgb, var(--mood-b) 12%, rgb(10 12 22 / 0.75));
+}
+
+.solo-duo-drawer {
+  border-radius: 1.35rem;
+  padding: 0.85rem 1.05rem;
+  background:
+    radial-gradient(360px 180px at 14% 0%, color-mix(in srgb, var(--mood-a) 22%, transparent), transparent 70%),
+    linear-gradient(155deg, rgb(18 21 36 / 0.84), rgb(8 10 18 / 0.94));
+  box-shadow: var(--rim), 0 20px 50px -20px rgb(0 0 0 / 0.8);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  animation: choreoIn 0.24s ease;
+}
+
+.solo-duo-drawer__host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.solo-duo-drawer__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.solo-duo-drawer__join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.solo-duo-drawer__join .pill-input {
+  min-width: 210px;
+}
+
+.duo-kicker {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--mood-b);
+}
+
+.duo-code-chip {
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: rgb(5 6 12 / 0.72);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.duo-stage-hud {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.duo-voice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.duo-tap-gate-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(6 7 14 / 0.78);
+  backdrop-filter: blur(14px);
+  animation: choreoIn 0.25s ease;
+}
+
+.duo-tap-gate {
+  width: min(100%, 380px);
+  padding: 1.35rem;
+  border-radius: 1.5rem;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--mood-a) 22%, rgb(9 11 20 / 0.94)), color-mix(in srgb, var(--mood-b) 16%, rgb(9 11 20 / 0.94)));
+  box-shadow: var(--rim), 0 24px 55px -16px rgb(0 0 0 / 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.6rem;
+}
+
+.duo-tap-gate__avatars {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.duo-avatar-chip {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.duo-avatar-chip--partner {
+  background: linear-gradient(135deg, #38f9d7, #4361ee);
+}
+
+.duo-avatar-chip--me {
+  background: linear-gradient(135deg, #a855f7, #ff2e63);
+}
+
+.duo-wave-bridge {
+  color: var(--mood-b);
+  font-size: 1.2rem;
+}
+
+.duo-tap-gate__title {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.duo-tap-gate__meta {
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+.solo-stage-core {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.85rem, 3vw, 1.9rem);
+}
+
+.solo-sanctuary.is-duo-live .tonearm {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.duo-listener-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  animation: choreoIn 0.25s ease;
+}
+
+.duo-avatar-ring {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 0.08);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.duo-listener-node--me .duo-avatar-ring {
+  background: linear-gradient(135deg, var(--mood-a), #ff2e63);
+}
+
+.duo-listener-node--partner .duo-avatar-ring {
+  background: linear-gradient(135deg, var(--mood-b), #4361ee);
+}
+
+.duo-listener-node.is-speaking .duo-avatar-ring {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--mood-b) 24%, transparent), 0 0 28px var(--mood-b);
+  animation: duoSpeakPulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes duoSpeakPulse {
+  from {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mood-b) 22%, transparent), 0 0 18px var(--mood-b);
+  }
+  to {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--mood-b) 35%, transparent), 0 0 32px var(--mood-b);
+  }
+}
+
+.duo-avatar-core {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0b0d17;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.duo-listener-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.duo-listener-mic {
+  font-size: 0.6rem;
+  color: var(--muted);
+}
+
+.duo-listener-node.is-speaking .duo-listener-mic {
+  color: var(--mood-b);
+}
+
+.duo-react-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.duo-floating-react {
+  position: absolute;
+  bottom: 18%;
+  font-size: 1.55rem;
+  filter: drop-shadow(0 0 12px rgb(0 0 0 / 0.7));
+  animation: duoFloatUp 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes duoFloatUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-165px) scale(0.92);
+  }
+}
+
+.duo-whisper-feed {
+  position: relative;
+  z-index: 4;
+  width: min(100%, 440px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  align-items: center;
+}
+
+.duo-whisper-chip {
+  max-width: 100%;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  color: #fff;
+  background: rgb(8 10 18 / 0.74);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 8px 20px -10px rgb(0 0 0 / 0.8);
+  animation: choreoIn 0.24s ease;
+}
+
+.duo-whisper-chip strong {
+  color: var(--mood-b);
+  margin-right: 0.3rem;
+}
+
+.duo-whisper-chip--sys {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+}
+
+.duo-interact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+}
+
+.duo-react-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.duo-whisper-form {
+  flex: 1;
+  min-width: 190px;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.duo-whisper-form .pill-input {
+  flex: 1;
+}
+
+.duo-sim-strip {
+  padding: 0.65rem 0.78rem;
+  border-radius: 1.05rem;
+  background: rgb(255 255 255 / 0.045);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.duo-sim-strip__label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--mood-b);
+  letter-spacing: 0.06em;
+}
+
+.duo-sim-strip__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+}
+
+.app-frame.is-mobile-preview .solo-sanctuary.is-duo-live .vinyl-disc {
+  width: 118px;
+  height: 118px;
+}
+
+.app-frame.is-mobile-preview .duo-avatar-ring {
+  width: 42px;
+  height: 42px;
+}
+
+.app-frame.is-mobile-preview .duo-interact-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.app-frame.is-mobile-preview .duo-react-strip {
+  justify-content: center;
+}
+
+.app-frame.is-mobile-preview .solo-duo-drawer__join .pill-input {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .solo-sanctuary.is-duo-live .vinyl-disc {
+    width: 118px;
+    height: 118px;
+  }
+
+  .duo-avatar-ring {
+    width: 42px;
+    height: 42px;
+  }
+
+  .duo-interact-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .duo-react-strip {
+    justify-content: center;
+  }
+
+  .solo-duo-drawer__join .pill-input {
+    min-width: 0;
+    width: 100%;
+  }
+}

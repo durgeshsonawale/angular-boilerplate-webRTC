@@ -1,9 +1,12 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { MusicTrack } from './models/solo-date.models';
 import { LikedTracksStoreService } from './services/liked-tracks-store.service';
 import { MusicApiService } from './services/music-api.service';
+import { SoloJamService } from './services/solo-jam.service';
 import { SoloPlayerService } from './services/solo-player.service';
 import { SoloDateComponent } from './solo-date.component';
 
@@ -12,6 +15,8 @@ describe('SoloDateComponent', () => {
     getMoods: jasmine.Spy;
     getTracks: jasmine.Spy;
     pingListener: jasmine.Spy;
+    createJam: jasmine.Spy;
+    getJam: jasmine.Spy;
   };
   let fixture: ComponentFixture<SoloDateComponent>;
 
@@ -75,6 +80,58 @@ describe('SoloDateComponent', () => {
         })
       ),
       pingListener: jasmine.createSpy('pingListener').and.returnValue(of({ active_listeners: 3 })),
+      createJam: jasmine.createSpy('createJam').and.returnValue(
+        of({
+          code: 'MOON-42',
+          participant_count: 0,
+          max_participants: 2,
+          peers: [],
+          playback: {
+            track: null,
+            mood: 'night',
+            playing: false,
+            position_seconds: 0,
+            playback_rate: 1,
+            updated_at: 0,
+          },
+        })
+      ),
+      getJam: jasmine.createSpy('getJam').and.returnValue(
+        of({
+          code: 'MOON-42',
+          participant_count: 1,
+          max_participants: 2,
+          peers: [
+            {
+              peer_id: 'peer-host',
+              name: 'Aria',
+              initials: 'AR',
+              host: true,
+              mic_on: false,
+              speaking: false,
+            },
+          ],
+          playback: {
+            track: {
+              video_id: 'xyz789',
+              title: 'Solar Echoes',
+              artist: 'Neon Mirage',
+              genre: 'ambient',
+              mood: 'night',
+              duration_seconds: 210,
+              duration_label: '03:30',
+              thumbnail_url: null,
+              bpm: 80,
+              emoji: '✨',
+            },
+            mood: 'night',
+            playing: true,
+            position_seconds: 45,
+            playback_rate: 1,
+            updated_at: Date.now() / 1000,
+          },
+        })
+      ),
     };
 
     const likedTracks = signal<MusicTrack[]>([]);
@@ -96,6 +153,8 @@ describe('SoloDateComponent', () => {
     await TestBed.configureTestingModule({
       imports: [SoloDateComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: MusicApiService, useValue: mockMusicApi },
         { provide: LikedTracksStoreService, useValue: mockLikedStore },
       ],
@@ -106,6 +165,7 @@ describe('SoloDateComponent', () => {
   });
 
   afterEach(() => {
+    TestBed.inject(SoloJamService).closeDuo();
     fixture?.destroy();
   });
 
@@ -335,6 +395,7 @@ describe('SoloDateComponent', () => {
     rowLikeButtons[1].click();
     fixture.detectChanges();
 
+    expect(rowLikeButtons[1].classList.contains('is-liked')).toBeTrue();
     const likedChip = el.querySelector<HTMLButtonElement>('.genre-chip--liked');
     expect(likedChip?.textContent).toContain('liked (1)');
 
@@ -369,5 +430,49 @@ describe('SoloDateComponent', () => {
     fixture.detectChanges();
 
     expect(player.currentTrack().video_id).toBe('xyz789');
+  });
+
+  it('should keep duo mode optional and support invite drawer, whispers, and drift sync', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const jam = TestBed.inject(SoloJamService);
+    const player = TestBed.inject(SoloPlayerService);
+
+    // Pure solo mode by default
+    expect(jam.phase()).toBe('off');
+    expect(el.querySelector('.solo-duo-drawer')).toBeFalsy();
+
+    // Open optional Duo invite drawer
+    await jam.inspectCodeForGate('moon-42');
+    fixture.detectChanges();
+
+    expect(mockMusicApi.getJam).toHaveBeenCalledWith('MOON-42');
+    expect(jam.phase()).toBe('gate');
+    expect(el.querySelector('.duo-tap-gate')).toBeTruthy();
+
+    // Unlock audio and enter live duo view
+    jam.unlockAndJoin();
+    fixture.detectChanges();
+
+    expect(jam.phase()).toBe('live');
+    expect(player.currentTrack().video_id).toBe('xyz789');
+    expect(player.isPlaying()).toBeTrue();
+    expect(el.querySelector('.duo-stage-hud')).toBeTruthy();
+
+    jam.sendWhisper('this drop hits');
+    jam.sendReaction('🫶');
+    fixture.detectChanges();
+
+    expect(el.querySelector('.duo-whisper-chip')?.textContent).toContain('this drop hits');
+    expect(el.querySelectorAll('.duo-floating-react').length).toBe(1);
+
+    // Leaving duo returns cleanly to pure solo mode
+    const leaveBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('.duo-voice-bar .fx-pill')).find((b) =>
+      b.textContent?.includes('back to solo')
+    );
+    leaveBtn?.click();
+    fixture.detectChanges();
+
+    expect(jam.phase()).toBe('off');
+    expect(el.querySelector('.duo-stage-hud')).toBeFalsy();
   });
 });

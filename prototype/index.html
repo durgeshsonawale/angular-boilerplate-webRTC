@@ -358,7 +358,7 @@
                 </div>
                 <div class="portal-info">
                   <h2>SOLO DATE LOUNGE</h2>
-                  <p>Dim the lights, spin mood-matched vinyls, and vibe with 8D rain audio.</p>
+                  <p>Dim the lights, spin mood-matched vinyls, or invite a friend for 2-seat sync.</p>
                 </div>
               </div>
             </button>
@@ -421,7 +421,7 @@
                 </div>
                 <div class="portal-info">
                   <h2>SOLO DATE LOUNGE</h2>
-                  <p>Dim the lights, spin mood-matched vinyls, and vibe with 8D rain audio.</p>
+                  <p>Dim the lights, spin mood-matched vinyls, or invite a friend for 2-seat sync.</p>
                 </div>
               </div>
             </button>
@@ -684,17 +684,30 @@
         </div>
       </main>
 
-      <!-- MODE 4: AFTER HOURS // 3D SOLO DATE AUDIUS SANCTUARY -->
+      <!-- MODE 4: AFTER HOURS // 3D SOLO DATE LOUNGE (+ OPTIONAL 2-PERSON DUO SYNC) -->
       <main id="view-solo" class="solo-sanctuary is-hidden" data-mood="night">
         <header class="solo-topbar">
           <div class="solo-title-group">
-            <span class="mono solo-eyebrow">AFTER HOURS // SOLO DATE RITUAL</span>
+            <span class="mono solo-eyebrow" id="solo-eyebrow-text">AFTER HOURS // SOLO DATE RITUAL</span>
             <span id="solo-listener-pill" class="listener-pill is-live" aria-live="polite">
               <span class="listener-pill__eq" aria-hidden="true">
                 <span></span><span></span><span></span>
               </span>
               <span class="mono" id="solo-listener-text">1 LISTENER</span>
             </span>
+
+            <!-- Optional Duo Co-Listen Toggle Pill -->
+            <button
+              id="solo-duo-toggle"
+              type="button"
+              class="duo-invite-pill mono"
+              title="Optional: invite a friend to vibe on the same track"
+            >
+              <span class="duo-invite-pill__dot" aria-hidden="true"></span>
+              <span id="solo-duo-toggle-text">〰 vibe with a friend</span>
+            </button>
+
+            <span id="solo-duo-sync-pill" class="duo-sync-pill mono is-hidden">● 18ms SYNC · 2/2</span>
           </div>
 
           <div class="mood-orbs" id="mood-orbs" role="tablist" aria-label="Choose your mood">
@@ -721,21 +734,101 @@
           </div>
         </header>
 
+        <!-- Optional Duo Invite / Join Strip (collapsible, hidden in pure solo mode) -->
+        <section id="solo-duo-drawer" class="solo-duo-drawer is-hidden" aria-label="Optional two-person sync setup">
+          <div class="solo-duo-drawer__host">
+            <span class="mono duo-kicker">OPTIONAL DUO MODE // PRIVATE 2-SEAT SYNC</span>
+            <div class="solo-duo-drawer__row">
+              <span class="duo-code-chip mono" id="duo-lobby-code">SYNC #MOON-42</span>
+              <button id="duo-lobby-copy" type="button" class="fx-pill">copy invite link</button>
+              <button id="duo-sim-partner-join" type="button" class="fx-pill is-on">✨ simulate aria joins</button>
+              <button id="duo-preview-gate" type="button" class="fx-pill">preview tap-to-join</button>
+            </div>
+          </div>
+
+          <form id="duo-join-form" class="solo-duo-drawer__join">
+            <input
+              id="duo-join-input"
+              type="text"
+              class="pill-input mono"
+              placeholder="or enter friend's code e.g. MOON-42"
+              maxlength="16"
+            />
+            <button type="submit" class="dock-btn dock-btn--lime">join vibe</button>
+            <button id="duo-close-drawer" type="button" class="fx-pill" aria-label="Back to solo only">✕ solo only</button>
+          </form>
+        </section>
+
         <div class="solo-workspace">
-          <!-- Left: 3D Interactive Spatial Vinyl Deck -->
+          <!-- Left: 3D Interactive Spatial Vinyl Deck (with optional Duo HUD overlay) -->
           <section id="solo-stage-wrap" class="solo-3d-stage" aria-label="3D solo date player">
+            <!-- Optional Duo Live HUD Bar (visible only when duo is live) -->
+            <div id="solo-duo-hud" class="duo-stage-hud is-hidden">
+              <span class="duo-dj-badge mono" id="duo-dj-badge">
+                SHARED DJ // YOU × ARIA
+              </span>
+
+              <div class="duo-voice-bar" aria-label="Optional voice call controls">
+                <button id="duo-mic-btn" type="button" class="fx-pill is-on">🎙 mic live</button>
+                <button id="duo-duck-btn" type="button" class="fx-pill is-on" title="Softly lowers music while speaking">
+                  🎚 soft duck
+                </button>
+                <button id="duo-end-btn" type="button" class="fx-pill">✕ back to solo</button>
+              </div>
+            </div>
+
+            <!-- Optional Guest Audio Unlock Overlay (shown when invited friend arrives) -->
+            <div id="duo-guest-gate" class="duo-tap-gate-overlay is-hidden">
+              <div class="duo-tap-gate">
+                <div class="duo-tap-gate__avatars" aria-hidden="true">
+                  <span class="duo-avatar-chip duo-avatar-chip--partner">AR</span>
+                  <span class="duo-wave-bridge">〰</span>
+                  <span class="duo-avatar-chip duo-avatar-chip--me">YO</span>
+                </div>
+                <p class="duo-tap-gate__title">Aria is spinning <strong id="duo-gate-track">midnight skyline drive</strong></p>
+                <span class="mono duo-tap-gate__meta">LATE NIGHT · 01:14 LIVE · SHARED DJ</span>
+                <div class="solo-duo-drawer__row">
+                  <button id="duo-unlock-btn" type="button" class="dock-btn dock-btn--lime">
+                    🎧 tap to unlock audio &amp; sync
+                  </button>
+                  <button id="duo-gate-cancel" type="button" class="fx-pill">stay solo</button>
+                </div>
+              </div>
+            </div>
+
             <div id="solo-3d-rig" class="solo-3d-rig">
               <canvas id="solo-viz-canvas" class="solo-viz-canvas" aria-hidden="true"></canvas>
+              <div id="duo-react-layer" class="duo-react-layer" aria-hidden="true"></div>
 
               <div class="gyro-ring gyro-ring--a" aria-hidden="true"></div>
               <div class="gyro-ring gyro-ring--b" aria-hidden="true"></div>
 
-              <div id="solo-vinyl" class="vinyl-disc" role="button" tabindex="0" aria-label="Toggle playback">
-                <div class="vinyl-grooves"></div>
-                <div class="vinyl-sheen"></div>
-                <div class="vinyl-core">
-                  <span id="solo-cover-art" class="vinyl-core__emoji">🌙</span>
-                  <span class="vinyl-spindle"></span>
+              <div class="solo-stage-core">
+                <!-- Listener 1 Aura Node (Optional Duo Only) -->
+                <div class="duo-listener-node duo-listener-node--me is-hidden" id="duo-node-me">
+                  <div class="duo-avatar-ring">
+                    <span class="duo-avatar-core">YO</span>
+                  </div>
+                  <span class="duo-listener-name mono">you</span>
+                  <span class="duo-listener-mic mono" id="duo-me-mic-state">mic live</span>
+                </div>
+
+                <div id="solo-vinyl" class="vinyl-disc" role="button" tabindex="0" aria-label="Toggle playback">
+                  <div class="vinyl-grooves"></div>
+                  <div class="vinyl-sheen"></div>
+                  <div class="vinyl-core">
+                    <span id="solo-cover-art" class="vinyl-core__emoji">🌙</span>
+                    <span class="vinyl-spindle"></span>
+                  </div>
+                </div>
+
+                <!-- Listener 2 Aura Node (Optional Duo Only) -->
+                <div class="duo-listener-node duo-listener-node--partner is-hidden" id="duo-node-partner">
+                  <div class="duo-avatar-ring">
+                    <span class="duo-avatar-core">AR</span>
+                  </div>
+                  <span class="duo-listener-name mono">aria</span>
+                  <span class="duo-listener-mic mono" id="duo-partner-mic-state">listening</span>
                 </div>
               </div>
 
@@ -750,6 +843,9 @@
                 <h2 id="solo-track-title">midnight skyline drive</h2>
                 <p id="solo-track-artist">audius · @velvetwave</p>
               </div>
+
+              <!-- Optional Floating Whispers & DJ Toasts (Duo Live Only) -->
+              <div id="duo-whisper-feed" class="duo-whisper-feed is-hidden" aria-live="polite"></div>
             </div>
 
             <div class="solo-controls-deck">
@@ -786,12 +882,34 @@
                   <button id="solo-fx-shuffle" type="button" class="fx-pill">🔀 shuffle</button>
                 </div>
               </div>
+
+              <!-- Optional Duo Reaction + Whisper Composer Bar (visible only in Duo Live) -->
+              <div id="solo-duo-interact" class="duo-interact-row is-hidden">
+                <div class="duo-react-strip" role="group" aria-label="Send floating reaction">
+                  <button type="button" class="react-chip" data-duo-react="🫶">🫶</button>
+                  <button type="button" class="react-chip" data-duo-react="🌙">🌙</button>
+                  <button type="button" class="react-chip" data-duo-react="🔥">🔥</button>
+                  <button type="button" class="react-chip" data-duo-react="🥹">🥹</button>
+                  <button type="button" class="react-chip" data-duo-react="✨">✨</button>
+                </div>
+
+                <form id="duo-whisper-form" class="duo-whisper-form">
+                  <input
+                    id="duo-whisper-input"
+                    type="text"
+                    class="pill-input"
+                    placeholder="whisper something to aria..."
+                    maxlength="120"
+                  />
+                  <button type="submit" class="send-circle" aria-label="Send whisper">↑</button>
+                </form>
+              </div>
             </div>
           </section>
 
-          <!-- Right: Audius-py Discovery Queue + Self-Date Intention -->
-          <aside class="solo-queue-panel" aria-label="Audius mood tracks">
-            <div class="solo-whisper-card">
+          <!-- Right: Discovery Queue + Intention (or Optional Partner Sync Controls) -->
+          <aside class="solo-queue-panel" aria-label="Music tracks">
+            <div class="solo-whisper-card" id="solo-intention-card">
               <span class="mono whisper-kicker">SOLO DATE INTENTION //</span>
               <input
                 id="solo-date-note"
@@ -803,12 +921,23 @@
               />
             </div>
 
+            <!-- Optional Partner Sync Simulator Bar (Duo Live Only) -->
+            <div id="solo-duo-sim-strip" class="duo-sim-strip is-hidden">
+              <span class="mono duo-sim-strip__label">OPTIONAL DUO // TEST PARTNER SYNC</span>
+              <div class="duo-sim-strip__btns">
+                <button id="sim-aria-skip" type="button" class="fx-pill">⏭ aria skips</button>
+                <button id="sim-aria-whisper" type="button" class="fx-pill">💬 aria whispers</button>
+                <button id="sim-aria-voice" type="button" class="fx-pill">🎙 aria speaks</button>
+                <button id="sim-aria-react" type="button" class="fx-pill">🫶 aria reacts</button>
+              </div>
+            </div>
+
             <form id="solo-search-form" class="solo-search-form">
               <input
                 id="solo-search-input"
                 type="search"
                 class="pill-input"
-                placeholder="search audius-py catalog..."
+                placeholder="search ytmusicapi catalog..."
                 maxlength="48"
               />
               <button type="submit" class="send-circle" aria-label="Search tracks">⌕</button>
@@ -841,7 +970,10 @@
       <span class="proto-pill__tag">PROTO</span>
       <button id="proto-viewport-toggle" class="proto-mini" title="Switch Desktop / Mobile preview">📱 mobile</button>
       <button id="proto-home" class="proto-mini">home</button>
-      <button id="proto-solo" class="proto-mini">solo date</button>
+      <button id="proto-solo" class="proto-mini">solo</button>
+      <button id="proto-duo-invite" class="proto-mini">duo invite</button>
+      <button id="proto-duo-gate" class="proto-mini">tap-to-join</button>
+      <button id="proto-duo-live" class="proto-mini">duo live</button>
       <button class="proto-mini" data-proto-vibe="idle">idle</button>
       <button class="proto-mini" data-proto-vibe="searching">scanning</button>
       <button class="proto-mini" data-proto-vibe="connected">live 1:1</button>

@@ -2,13 +2,16 @@
   class="solo-sanctuary"
   [class.is-playing]="isPlaying()"
   [class.is-buffering]="isBuffering()"
+  [class.is-duo-live]="duoLive()"
   [style.--mood-a]="activeMood().accent_a"
   [style.--mood-b]="activeMood().accent_b"
   [style.--spin-dur]="spinDuration()"
 >
   <header class="solo-topbar">
     <div class="solo-title-group">
-      <span class="mono solo-eyebrow">AFTER HOURS // SOLO DATE RITUAL</span>
+      <span class="mono solo-eyebrow">
+        {{ duoLive() ? 'AFTER HOURS // DUO FREQUENCY' : 'AFTER HOURS // SOLO DATE RITUAL' }}
+      </span>
       <span
         class="listener-pill"
         [class.is-live]="isPlaying() || activeListeners() > 0"
@@ -22,6 +25,32 @@
           {{ activeListeners() }} {{ activeListeners() === 1 ? 'LISTENER' : 'LISTENING' }}
         </span>
       </span>
+
+      <button
+        type="button"
+        class="duo-invite-pill mono"
+        [class.is-active]="duoPhase() !== 'off'"
+        title="Optional: invite a friend to vibe on the same music"
+        (click)="toggleDuoDrawer()"
+      >
+        <span class="duo-invite-pill__dot" aria-hidden="true"></span>
+        <span>
+          @if (duoPhase() === 'off') {
+            〰 vibe with a friend
+          } @else if (duoLive()) {
+            〰 duo · #{{ jamCode() }}
+          } @else {
+            〰 duo setup · #{{ jamCode() || '...' }}
+          }
+        </span>
+      </button>
+
+      @if (duoLive()) {
+        <span class="duo-sync-pill mono">
+          ● {{ latencyMs() !== null ? latencyMs() + 'ms SYNC' : 'SYNCED' }} · {{ partner() ? '2/2' : '1/2' }}
+        </span>
+      }
+
       @if (isBuffering()) {
         <span class="mini-tag mono">BUFFERING...</span>
       }
@@ -42,6 +71,48 @@
     </div>
   </header>
 
+  @if (jamError()) {
+    <p class="duo-error-banner mono" role="status">{{ jamError() }}</p>
+  }
+
+  @if (duoPhase() === 'invite') {
+    <section class="solo-duo-drawer" aria-label="Optional two-person sync setup">
+      <div class="solo-duo-drawer__host">
+        <span class="mono duo-kicker">OPTIONAL DUO MODE // SHAREABLE 2-SEAT SYNC</span>
+        <div class="solo-duo-drawer__row">
+          <span class="duo-code-chip mono">
+            {{ jamBusy() ? 'CREATING...' : 'SYNC #' + (jamCode() || '----') }}
+          </span>
+          <button
+            type="button"
+            class="fx-pill"
+            [disabled]="!jamCode()"
+            (click)="copyInviteLink()"
+          >
+            {{ inviteCopied() ? '✓ link copied!' : 'copy invite link' }}
+          </button>
+          <span class="duo-wait-note mono">waiting for friend to tap link...</span>
+        </div>
+      </div>
+
+      <form class="solo-duo-drawer__join" (submit)="onJoinCodeSubmit($event)">
+        <input
+          type="text"
+          class="pill-input mono"
+          [value]="joinCodeDraft()"
+          placeholder="or enter friend's code"
+          maxlength="16"
+          aria-label="Enter Duo invite code"
+          (input)="onJoinCodeInput($event)"
+        />
+        <button type="submit" class="dock-btn dock-btn--lime" [disabled]="jamBusy()">
+          join vibe
+        </button>
+        <button type="button" class="fx-pill" (click)="closeDuo()">✕ solo only</button>
+      </form>
+    </section>
+  }
+
   <div class="solo-workspace">
     <!-- Left: 3D Perspective Vinyl Deck & Radial Spectrum -->
     <section
@@ -50,31 +121,132 @@
       (pointermove)="onStagePointerMove($event)"
       (pointerleave)="onStagePointerLeave()"
     >
+      @if (duoLive()) {
+        <div class="duo-stage-hud">
+          <span class="duo-dj-badge mono">{{ lastDjLabel() }}</span>
+          <div class="duo-voice-bar" aria-label="Optional voice call controls">
+            <button
+              type="button"
+              class="fx-pill"
+              [class.is-on]="micOn()"
+              (click)="toggleMic()"
+            >
+              {{ micOn() ? '🎙 mic live' : '🎙 voice off' }}
+            </button>
+            <button
+              type="button"
+              class="fx-pill"
+              [class.is-on]="duckOn()"
+              title="Softly lowers music while speaking"
+              (click)="toggleDuck()"
+            >
+              {{ duckOn() ? '🎚 soft duck' : '🎚 duck off' }}
+            </button>
+            <button type="button" class="fx-pill" (click)="closeDuo()">✕ back to solo</button>
+          </div>
+        </div>
+      }
+
+      @if (duoPhase() === 'gate') {
+        <div class="duo-tap-gate-overlay">
+          <div class="duo-tap-gate">
+            <div class="duo-tap-gate__avatars" aria-hidden="true">
+              <span class="duo-avatar-chip duo-avatar-chip--partner">
+                {{ jamSummary()?.peers?.[0]?.initials || 'FR' }}
+              </span>
+              <span class="duo-wave-bridge">〰</span>
+              <span class="duo-avatar-chip duo-avatar-chip--me">{{ myInitials() }}</span>
+            </div>
+            <p class="duo-tap-gate__title">
+              {{ jamSummary()?.peers?.[0]?.name || 'Your friend' }} is spinning
+              <strong>{{ jamSummary()?.playback?.track?.title || 'After Hours' }}</strong>
+            </p>
+            <span class="mono duo-tap-gate__meta">
+              #{{ jamCode() }} · {{ (jamSummary()?.playback?.mood || 'night').toUpperCase() }} · SHARED DJ
+            </span>
+            <div class="solo-duo-drawer__row">
+              <button type="button" class="dock-btn dock-btn--lime" (click)="unlockDuo()">
+                🎧 tap to unlock audio &amp; sync
+              </button>
+              <button type="button" class="fx-pill" (click)="closeDuo()">stay solo</button>
+            </div>
+          </div>
+        </div>
+      }
+
       <div class="solo-3d-rig" [style.transform]="stageTiltTransform()">
         <canvas #vizCanvas class="solo-viz-canvas" aria-hidden="true"></canvas>
+
+        @if (duoLive()) {
+          <div class="duo-react-layer" aria-hidden="true">
+            @for (react of reactions(); track react.id) {
+              <span class="duo-floating-react" [style.left.%]="react.leftPercent">
+                {{ react.emoji }}
+              </span>
+            }
+          </div>
+        }
 
         <div class="gyro-ring gyro-ring--a" aria-hidden="true"></div>
         <div class="gyro-ring gyro-ring--b" aria-hidden="true"></div>
 
-        <div
-          class="vinyl-disc"
-          role="button"
-          tabindex="0"
-          aria-label="Toggle playback"
-          (click)="togglePlay()"
-          (keydown.enter)="togglePlay()"
-          (keydown.space)="$event.preventDefault(); togglePlay()"
-        >
-          <div class="vinyl-grooves"></div>
-          <div class="vinyl-sheen"></div>
-          <div class="vinyl-core">
-            @if (currentTrack().thumbnail_url) {
-              <img [src]="currentTrack().thumbnail_url" [alt]="currentTrack().title" />
-            } @else {
-              <span class="vinyl-core__emoji">{{ currentTrack().emoji }}</span>
-            }
-            <span class="vinyl-spindle"></span>
+        <div class="solo-stage-core">
+          @if (duoLive()) {
+            <div
+              class="duo-listener-node duo-listener-node--me"
+              [class.is-speaking]="micOn() && meSpeaking()"
+            >
+              <div class="duo-avatar-ring">
+                <span class="duo-avatar-core">{{ myInitials() }}</span>
+              </div>
+              <span class="duo-listener-name mono">{{ myName() }}</span>
+              <span class="duo-listener-mic mono">{{ micOn() ? 'mic live' : 'mic off' }}</span>
+            </div>
+          }
+
+          <div
+            class="vinyl-disc"
+            role="button"
+            tabindex="0"
+            aria-label="Toggle playback"
+            (click)="togglePlay()"
+            (keydown.enter)="togglePlay()"
+            (keydown.space)="$event.preventDefault(); togglePlay()"
+          >
+            <div class="vinyl-grooves"></div>
+            <div class="vinyl-sheen"></div>
+            <div class="vinyl-core">
+              @if (currentTrack().thumbnail_url) {
+                <img [src]="currentTrack().thumbnail_url" [alt]="currentTrack().title" />
+              } @else {
+                <span class="vinyl-core__emoji">{{ currentTrack().emoji }}</span>
+              }
+              <span class="vinyl-spindle"></span>
+            </div>
           </div>
+
+          @if (duoLive()) {
+            <div
+              class="duo-listener-node duo-listener-node--partner"
+              [class.is-speaking]="partnerSpeaking()"
+            >
+              <div class="duo-avatar-ring">
+                <span class="duo-avatar-core">{{ partner()?.initials || '··' }}</span>
+              </div>
+              <span class="duo-listener-name mono">{{ partner()?.name || 'waiting' }}</span>
+              <span class="duo-listener-mic mono">
+                @if (!partner()) {
+                  connecting
+                } @else if (partnerSpeaking()) {
+                  {{ duckOn() ? 'speaking · ducking' : 'speaking' }}
+                } @else if (partner()?.mic_on) {
+                  mic on
+                } @else {
+                  listening
+                }
+              </span>
+            </div>
+          }
         </div>
 
         <div class="tonearm" aria-hidden="true">
@@ -90,6 +262,19 @@
           <h2>{{ currentTrack().title }}</h2>
           <p>{{ currentTrack().artist }} · {{ currentTrack().genre }}</p>
         </div>
+
+        @if (duoLive() && whispers().length > 0) {
+          <div class="duo-whisper-feed" aria-live="polite">
+            @for (item of whispers(); track item.id) {
+              <span class="duo-whisper-chip" [class.duo-whisper-chip--sys]="item.sender === 'sys'">
+                @if (item.sender !== 'sys') {
+                  <strong>{{ item.senderName }}:</strong>
+                }
+                {{ item.text }}
+              </span>
+            }
+          </div>
+        }
       </div>
 
       <!-- Playback & Real-Time Audio Playground Controls -->
@@ -126,7 +311,7 @@
               [class.is-liked]="isCurrentLiked()"
               [attr.aria-pressed]="isCurrentLiked()"
               aria-label="Like current song"
-              (click)="toggleLike(currentTrack())"
+              (click)="toggleLike(currentTrack(), $event)"
             >
               <svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -202,6 +387,35 @@
             </button>
           </div>
         </div>
+
+        @if (duoLive()) {
+          <div class="duo-interact-row">
+            <div class="duo-react-strip" role="group" aria-label="Send floating reaction">
+              @for (emoji of quickReactions; track emoji) {
+                <button
+                  type="button"
+                  class="react-chip"
+                  (click)="sendDuoReaction(emoji)"
+                >
+                  {{ emoji }}
+                </button>
+              }
+            </div>
+
+            <form class="duo-whisper-form" (submit)="onWhisperSubmit($event)">
+              <input
+                type="text"
+                class="pill-input"
+                [value]="whisperDraft()"
+                placeholder="whisper to {{ partner()?.name || 'friend' }}..."
+                maxlength="160"
+                aria-label="Send whisper message"
+                (input)="onWhisperInput($event)"
+              />
+              <button type="submit" class="send-circle" aria-label="Send whisper">↑</button>
+            </form>
+          </div>
+        }
       </div>
     </section>
 
@@ -234,9 +448,11 @@
 
       <div class="genre-bar" role="group" aria-label="Filter by genre">
         <button
+          #likedChip
           type="button"
           class="genre-chip genre-chip--liked"
           [class.is-on]="selectedGenre() === 'liked'"
+          [class.is-catching]="isLikedCatching()"
           (click)="selectGenre('liked')"
         >
           <svg class="heart-svg heart-svg--sm" viewBox="0 0 24 24" aria-hidden="true">
@@ -294,7 +510,7 @@
               [class.is-liked]="isLiked(track.video_id)"
               [attr.aria-pressed]="isLiked(track.video_id)"
               [attr.aria-label]="(isLiked(track.video_id) ? 'Unlike ' : 'Like ') + track.title"
-              (click)="toggleLike(track)"
+              (click)="toggleLike(track, $event)"
             >
               <svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true">
                 <path

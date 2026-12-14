@@ -28,10 +28,20 @@ export interface YtPlayerInstance {
   pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   setPlaybackRate(rate: number): void;
+  setVolume?(volume: number): void;
   getCurrentTime(): number;
   getDuration(): number;
   getPlayerState(): number;
   destroy(): void;
+}
+
+export interface LocalSyncSnapshot {
+  track: MusicTrack;
+  mood: string;
+  playing: boolean;
+  positionSeconds: number;
+  playbackRate: number;
+  actionLabel?: string;
 }
 
 interface YtWindow {
@@ -193,6 +203,7 @@ export class SoloPlayerService {
   readonly is8dOn = signal(false);
   readonly isLoopOn = signal(false);
   readonly isShuffleOn = signal(false);
+  readonly isDucked = signal(false);
   readonly activeListeners = signal(0);
 
   readonly activeMood = computed(
@@ -262,6 +273,8 @@ export class SoloPlayerService {
   private ytInitStartedAt = 0;
   private lastFallbackTickAt = 0;
   private endedHandledForVideo: string | null = null;
+  private syncListener: ((payload: LocalSyncSnapshot) => void) | null = null;
+  private suppressSyncBroadcast = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => this.teardownAudioAndPlayer());
@@ -325,6 +338,7 @@ export class SoloPlayerService {
     this.elapsedSeconds.set(0);
     this.liveDurationSeconds.set(0);
     this.triggerFetch(true);
+    this.emitLocalSync(`shifted mood -> ${moodId}`);
   }
 
   selectGenre(genre: string): void {
@@ -375,11 +389,15 @@ export class SoloPlayerService {
     if (index < 0 || index >= list.length) {
       return;
     }
-    this.activateTrack(list[index], true);
+    const chosen = list[index];
+    this.activateTrack(chosen, true);
+    this.emitLocalSync(`played ${chosen.title}`);
   }
 
   togglePlay(): void {
-    this.setPlaying(!this.isPlaying());
+    const next = !this.isPlaying();
+    this.setPlaying(next);
+    this.emitLocalSync(next ? 'pressed play' : 'paused playback');
   }
 
   prevTrack(): void {
@@ -392,12 +410,14 @@ export class SoloPlayerService {
       const prevTrack = list.find((t) => t.video_id === prevId);
       if (prevTrack) {
         this.activateTrack(prevTrack, this.isPlaying());
+        this.emitLocalSync(`skipped to ${prevTrack.title}`);
         return;
       }
     }
     const idx = list.findIndex((t) => t.video_id === this.currentTrack().video_id);
     const prevIdx = idx <= 0 ? list.length - 1 : idx - 1;
     this.activateTrack(list[prevIdx], this.isPlaying());
+    this.emitLocalSync(`skipped to ${list[prevIdx].title}`);
   }
 
   nextTrack(): void {
@@ -418,11 +438,13 @@ export class SoloPlayerService {
       this.shuffleHistory = [...this.shuffleHistory.slice(-29), currentId];
       this.shuffledCycleIds.add(picked.video_id);
       this.activateTrack(picked, this.isPlaying());
+      this.emitLocalSync(`skipped to ${picked.title}`);
       return;
     }
     const idx = list.findIndex((t) => t.video_id === this.currentTrack().video_id);
     const nextIdx = idx < 0 ? 0 : (idx + 1) % list.length;
     this.activateTrack(list[nextIdx], this.isPlaying());
+    this.emitLocalSync(`skipped to ${list[nextIdx].title}`);
   }
 
   scrubToPercent(pct: number): void {
@@ -433,6 +455,7 @@ export class SoloPlayerService {
     if (this.ytReady && this.ytPlayer && !this.ytEmbedFailed) {
       this.ytPlayer.seekTo(targetSec, true);
     }
+    this.emitLocalSync('scrubbed timeline');
   }
 
   setRate(rate: number): void {
@@ -442,6 +465,80 @@ export class SoloPlayerService {
     }
     if (this.isPlaying()) {
       this.restartChordTimer();
+    }
+    this.emitLocalSync(`set speed ${rate}x`);
+  }
+
+  registerLocalSyncListener(listener: ((payload: LocalSyncSnapshot) => void) | null): void {
+    this.syncListener = listener;
+  }
+
+  setVolumeDucking(ducked: boolean): void {
+    this.isDucked.set(ducked);
+    if (this.ytReady && this.ytPlayer && !this.ytEmbedFailed) {
+      this.ytPlayer.setVolume?.(ducked ? 32 : 100);
+    }
+    if (this.masterGain && this.audioCtx) {
+      this.masterGain.gain.setTargetAtTime(ducked ? 0.06 : 0.2, this.audioCtx.currentTime, 0.1);
+    }
+  }
+
+  applyRemoteSync(options: {
+    track?: MusicTrack | null;
+    mood?: string | null;
+    playing: boolean;
+    positionSeconds: number;
+    playbackRate: number;
+    forceSeek?: boolean;
+  }): void {
+    this.suppressSyncBroadcast = true;
+    try {
+      if (options.mood && options.mood !== this.selectedMood()) {
+        this.selectedMood.set(options.mood);
+        this.triggerFetch(true);
+      }
+
+      if (options.track && options.track.video_id) {
+        this.upsertLoadedTrack(options.track);
+        const currentId = this.currentTrack().video_id;
+        if (currentId !== options.track.video_id) {
+          this.currentTrack.set(options.track);
+          this.liveDurationSeconds.set(options.track.duration_seconds || 0);
+          this.endedHandledForVideo = null;
+        }
+      }
+
+      const targetRate = Number.isFinite(options.playbackRate) ? options.playbackRate : 1;
+      if (this.playbackRate() !== targetRate) {
+        this.playbackRate.set(targetRate);
+        if (this.ytReady && this.ytPlayer && !this.ytEmbedFailed) {
+          this.ytPlayer.setPlaybackRate(targetRate);
+        }
+      }
+
+      const targetPos = Math.max(0, options.positionSeconds);
+      const trackChanged =
+        options.track?.video_id && this.loadedVideoId !== options.track.video_id;
+      const drift = Math.abs(this.elapsedSeconds() - targetPos);
+
+      if (options.forceSeek || trackChanged || drift > 1.5) {
+        this.elapsedSeconds.set(targetPos);
+        this.scrubHoldUntil = performance.now() + 900;
+      }
+
+      this.setPlaying(options.playing);
+
+      if (
+        options.playing &&
+        this.ytReady &&
+        this.ytPlayer &&
+        !this.ytEmbedFailed &&
+        (options.forceSeek || trackChanged || drift > 1.5)
+      ) {
+        this.ytPlayer.seekTo(targetPos, true);
+      }
+    } finally {
+      this.suppressSyncBroadcast = false;
     }
   }
 
@@ -548,12 +645,35 @@ export class SoloPlayerService {
         }
         this.fetchedQuery.set(rawQuery);
         this.loadedTracks.set(res.tracks);
-        if (res.tracks.length > 0 && !this.isPlaying()) {
+        if (res.tracks.length > 0 && !this.isPlaying() && !this.suppressSyncBroadcast) {
           this.currentTrack.set(res.tracks[0]);
           this.elapsedSeconds.set(0);
           this.liveDurationSeconds.set(0);
         }
       });
+  }
+
+  private emitLocalSync(actionLabel: string): void {
+    if (this.suppressSyncBroadcast || !this.syncListener) {
+      return;
+    }
+    this.syncListener({
+      track: this.currentTrack(),
+      mood: this.selectedMood(),
+      playing: this.isPlaying(),
+      positionSeconds: this.elapsedSeconds(),
+      playbackRate: this.playbackRate(),
+      actionLabel,
+    });
+  }
+
+  private upsertLoadedTrack(track: MusicTrack): void {
+    this.loadedTracks.update((prev) => {
+      if (prev.some((t) => t.video_id === track.video_id)) {
+        return prev;
+      }
+      return [track, ...prev];
+    });
   }
 
   private triggerFetch(immediate: boolean): void {
@@ -704,6 +824,7 @@ export class SoloPlayerService {
             }
             if (this.isPlaying()) {
               this.stopAmbientSynthOnly();
+              this.ytPlayer?.setVolume?.(this.isDucked() ? 32 : 100);
               this.ytPlayer?.setPlaybackRate(this.playbackRate());
               if (this.elapsedSeconds() > 1) {
                 this.ytPlayer?.seekTo(this.elapsedSeconds(), true);

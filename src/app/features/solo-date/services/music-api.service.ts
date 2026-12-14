@@ -1,7 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
+import { RtcConfigResponse } from '../../video-chat/models/video-chat.models';
 import {
+  CreateJamPayload,
+  JamSummaryResponse,
   ListenerCountResponse,
   MusicMoodListResponse,
   MusicTracksResponse,
@@ -31,5 +34,17 @@ export class MusicApiService {
       client_id: clientId,
       active,
     });
+  }
+
+  createJam(payload: CreateJamPayload): Observable<JamSummaryResponse> {
+    return this.api.post<JamSummaryResponse>('/jam', payload);
+  }
+
+  getJam(code: string): Observable<JamSummaryResponse> {
+    return this.api.get<JamSummaryResponse>(`/jam/${encodeURIComponent(code.trim().toUpperCase())}`);
+  }
+
+  getRtcConfig(): Observable<RtcConfigResponse> {
+    return this.api.get<RtcConfigResponse>('/rtc-config');
   }
 }

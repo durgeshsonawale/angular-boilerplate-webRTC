@@ -574,7 +574,19 @@ function renderProtoPill() {
   }
   const soloBtn = document.getElementById('proto-solo');
   if (soloBtn) {
-    soloBtn.classList.toggle('is-on', state.mode === 'solo');
+    soloBtn.classList.toggle('is-on', state.mode === 'solo' && duoOpt.phase === 'off');
+  }
+  const duoInviteBtn = document.getElementById('proto-duo-invite');
+  if (duoInviteBtn) {
+    duoInviteBtn.classList.toggle('is-on', state.mode === 'solo' && duoOpt.phase === 'invite');
+  }
+  const duoGateBtn = document.getElementById('proto-duo-gate');
+  if (duoGateBtn) {
+    duoGateBtn.classList.toggle('is-on', state.mode === 'solo' && duoOpt.phase === 'gate');
+  }
+  const duoLiveBtn = document.getElementById('proto-duo-live');
+  if (duoLiveBtn) {
+    duoLiveBtn.classList.toggle('is-on', state.mode === 'solo' && duoOpt.phase === 'live');
   }
   const frame = document.querySelector('.app-frame');
   const vpBtn = document.getElementById('proto-viewport-toggle');
@@ -591,6 +603,9 @@ function renderProtoPill() {
 function render() {
   renderVibeMode();
   renderRoomsMode();
+  if (typeof renderSoloPlayerUi === 'function') {
+    renderSoloPlayerUi();
+  }
   renderProtoPill();
 }
 
@@ -1012,6 +1027,22 @@ document.getElementById('proto-home').addEventListener('click', () => {
 });
 
 document.getElementById('proto-solo').addEventListener('click', () => {
+  duoOpt.phase = 'off';
+  setMode('solo');
+});
+
+document.getElementById('proto-duo-invite')?.addEventListener('click', () => {
+  duoOpt.phase = 'invite';
+  setMode('solo');
+});
+
+document.getElementById('proto-duo-gate')?.addEventListener('click', () => {
+  duoOpt.phase = 'gate';
+  setMode('solo');
+});
+
+document.getElementById('proto-duo-live')?.addEventListener('click', () => {
+  duoOpt.phase = 'live';
   setMode('solo');
 });
 
@@ -1589,6 +1620,272 @@ document.getElementById('solo-search-form').addEventListener('submit', async (e)
   soloState.activeIdx = 0;
   soloState.elapsed = 0;
   renderSoloPlayerUi();
+});
+
+renderSoloPlayerUi();
+
+// =========================================================
+// OPTIONAL DUO CO-LISTEN INSIDE AFTER HOURS (#view-solo)
+// =========================================================
+const duoOpt = {
+  phase: 'off', // 'off' | 'invite' | 'gate' | 'live'
+  code: 'MOON-42',
+  micOn: true,
+  duckOn: true,
+  partnerSpeaking: false,
+  lastDj: 'YOU × ARIA',
+  whispers: [
+    { sender: 'sys', text: 'synced on #MOON-42 · both can DJ' },
+    { sender: 'aria', text: 'this synth drop hits different at midnight ✨' },
+  ],
+};
+
+let duoAriaSpeakTimer = null;
+
+function pushSoloWhisper(sender, text) {
+  duoOpt.whispers = [...duoOpt.whispers.slice(-2), { sender, text }];
+  renderSoloDuoUi();
+}
+
+function spawnDuoReaction(emoji, xPct = 20 + Math.random() * 60) {
+  const layer = document.getElementById('duo-react-layer');
+  if (!layer) return;
+  const chip = document.createElement('span');
+  chip.className = 'duo-floating-react';
+  chip.textContent = emoji;
+  chip.style.left = `${xPct}%`;
+  layer.appendChild(chip);
+  setTimeout(() => chip.remove(), 1850);
+}
+
+function renderSoloDuoUi() {
+  const root = document.getElementById('view-solo');
+  if (!root) return;
+  const isLive = duoOpt.phase === 'live';
+  const isInvite = duoOpt.phase === 'invite';
+  const isGate = duoOpt.phase === 'gate';
+
+  root.classList.toggle('is-duo-live', isLive);
+  const eyebrow = document.getElementById('solo-eyebrow-text');
+  if (eyebrow) {
+    eyebrow.textContent = isLive ? 'AFTER HOURS // DUO FREQUENCY' : 'AFTER HOURS // SOLO DATE RITUAL';
+  }
+  const listenerText = document.getElementById('solo-listener-text');
+  if (listenerText) {
+    listenerText.textContent = isLive ? '2 SYNCED' : '1 LISTENER';
+  }
+
+  const toggleBtn = document.getElementById('solo-duo-toggle');
+  const toggleText = document.getElementById('solo-duo-toggle-text');
+  if (toggleBtn && toggleText) {
+    toggleBtn.classList.toggle('is-active', duoOpt.phase !== 'off');
+    toggleText.textContent =
+      duoOpt.phase === 'off'
+        ? '〰 vibe with a friend'
+        : isLive
+          ? `〰 duo · #${duoOpt.code}`
+          : `〰 setting up #${duoOpt.code}`;
+  }
+
+  document.getElementById('solo-duo-sync-pill')?.classList.toggle('is-hidden', !isLive);
+  document.getElementById('solo-duo-drawer')?.classList.toggle('is-hidden', !isInvite);
+  document.getElementById('duo-guest-gate')?.classList.toggle('is-hidden', !isGate);
+  document.getElementById('solo-duo-hud')?.classList.toggle('is-hidden', !isLive);
+  document.getElementById('duo-node-me')?.classList.toggle('is-hidden', !isLive);
+  document.getElementById('duo-node-partner')?.classList.toggle('is-hidden', !isLive);
+  document.getElementById('duo-whisper-feed')?.classList.toggle('is-hidden', !isLive);
+  document.getElementById('solo-duo-interact')?.classList.toggle('is-hidden', !isLive);
+  document.getElementById('solo-duo-sim-strip')?.classList.toggle('is-hidden', !isLive);
+  document.getElementById('solo-intention-card')?.classList.toggle('is-hidden', isLive);
+
+  const codeChip = document.getElementById('duo-lobby-code');
+  if (codeChip) codeChip.textContent = `SYNC #${duoOpt.code}`;
+
+  const cur = soloState.tracks[soloState.activeIdx];
+  const gateTrack = document.getElementById('duo-gate-track');
+  if (gateTrack && cur) gateTrack.textContent = cur.title;
+
+  const djBadge = document.getElementById('duo-dj-badge');
+  if (djBadge) djBadge.textContent = `SHARED DJ // ${duoOpt.lastDj}`;
+
+  const playBtn = document.getElementById('solo-play');
+  if (playBtn && isLive) {
+    playBtn.textContent = soloState.playing ? '❚❚ pause for both' : '▶ play for both';
+  }
+
+  const micBtn = document.getElementById('duo-mic-btn');
+  if (micBtn) {
+    micBtn.classList.toggle('is-on', duoOpt.micOn);
+    micBtn.textContent = duoOpt.micOn ? '🎙 mic live' : '🎙 mic muted';
+  }
+
+  const duckBtn = document.getElementById('duo-duck-btn');
+  if (duckBtn) {
+    duckBtn.classList.toggle('is-on', duoOpt.duckOn);
+    duckBtn.textContent = duoOpt.duckOn ? '🎚 soft duck' : '🎚 duck off';
+  }
+
+  const partnerNode = document.getElementById('duo-node-partner');
+  partnerNode?.classList.toggle('is-speaking', duoOpt.partnerSpeaking);
+  const meMicEl = document.getElementById('duo-me-mic-state');
+  if (meMicEl) meMicEl.textContent = duoOpt.micOn ? 'mic live' : 'muted';
+  const partnerMicEl = document.getElementById('duo-partner-mic-state');
+  if (partnerMicEl) {
+    partnerMicEl.textContent = duoOpt.partnerSpeaking
+      ? duoOpt.duckOn
+        ? 'speaking · ducking music'
+        : 'speaking'
+      : 'listening';
+  }
+
+  const feedEl = document.getElementById('duo-whisper-feed');
+  if (feedEl) {
+    feedEl.innerHTML = duoOpt.whispers
+      .map((w) =>
+        w.sender === 'sys'
+          ? `<span class="duo-whisper-chip duo-whisper-chip--sys">${w.text}</span>`
+          : `<span class="duo-whisper-chip"><strong>${w.sender}:</strong>${w.text}</span>`
+      )
+      .join('');
+  }
+}
+
+const _baseRenderSoloPlayerUi = renderSoloPlayerUi;
+renderSoloPlayerUi = function () {
+  _baseRenderSoloPlayerUi();
+  renderSoloDuoUi();
+};
+
+function copyDuoInviteFeedback(el) {
+  const prev = el.textContent;
+  el.textContent = '✓ link copied!';
+  setTimeout(() => {
+    el.textContent = prev;
+  }, 1500);
+}
+
+document.getElementById('solo-duo-toggle')?.addEventListener('click', () => {
+  duoOpt.phase = duoOpt.phase === 'off' ? 'invite' : 'off';
+  renderSoloPlayerUi();
+  renderProtoPill();
+});
+
+document.getElementById('duo-close-drawer')?.addEventListener('click', () => {
+  duoOpt.phase = 'off';
+  renderSoloPlayerUi();
+  renderProtoPill();
+});
+
+document.getElementById('duo-end-btn')?.addEventListener('click', () => {
+  duoOpt.phase = 'off';
+  duoOpt.partnerSpeaking = false;
+  renderSoloPlayerUi();
+  renderProtoPill();
+});
+
+document.getElementById('duo-lobby-copy')?.addEventListener('click', (e) => {
+  copyDuoInviteFeedback(e.currentTarget);
+});
+
+document.getElementById('duo-sim-partner-join')?.addEventListener('click', () => {
+  duoOpt.phase = 'live';
+  pushSoloWhisper('sys', `aria tuned in on #${duoOpt.code} · synced 18ms`);
+  spawnDuoReaction('🫶', 52);
+  setSoloPlaying(true);
+  renderProtoPill();
+});
+
+document.getElementById('duo-preview-gate')?.addEventListener('click', () => {
+  duoOpt.phase = 'gate';
+  renderSoloPlayerUi();
+  renderProtoPill();
+});
+
+document.getElementById('duo-unlock-btn')?.addEventListener('click', () => {
+  duoOpt.phase = 'live';
+  soloState.elapsed = 74;
+  pushSoloWhisper('sys', 'audio unlocked · jumped to 01:14 live');
+  setSoloPlaying(true);
+  renderProtoPill();
+});
+
+document.getElementById('duo-gate-cancel')?.addEventListener('click', () => {
+  duoOpt.phase = 'off';
+  renderSoloPlayerUi();
+  renderProtoPill();
+});
+
+document.getElementById('duo-join-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = document.getElementById('duo-join-input').value.trim().toUpperCase();
+  if (code) duoOpt.code = code;
+  duoOpt.phase = 'gate';
+  renderSoloPlayerUi();
+  renderProtoPill();
+});
+
+document.getElementById('duo-mic-btn')?.addEventListener('click', () => {
+  duoOpt.micOn = !duoOpt.micOn;
+  renderSoloDuoUi();
+});
+
+document.getElementById('duo-duck-btn')?.addEventListener('click', () => {
+  duoOpt.duckOn = !duoOpt.duckOn;
+  renderSoloDuoUi();
+});
+
+document.querySelectorAll('[data-duo-react]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    spawnDuoReaction(btn.dataset.duoReact);
+  });
+});
+
+document.getElementById('duo-whisper-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = document.getElementById('duo-whisper-input');
+  const text = input.value.trim();
+  if (!text) return;
+  pushSoloWhisper('you', text);
+  input.value = '';
+});
+
+document.getElementById('sim-aria-skip')?.addEventListener('click', () => {
+  soloState.activeIdx = (soloState.activeIdx + 1) % soloState.tracks.length;
+  soloState.elapsed = 0;
+  duoOpt.lastDj = 'ARIA SKIPPED';
+  const next = soloState.tracks[soloState.activeIdx];
+  pushSoloWhisper('sys', `aria changed track -> ${next?.title || 'next'}`);
+  spawnDuoReaction('✨', 72);
+  setSoloPlaying(true);
+});
+
+document.getElementById('sim-aria-whisper')?.addEventListener('click', () => {
+  const lines = [
+    'wait turn the bass up on this part 🔥',
+    'omg this feels like a late night drive',
+    'okay hold on, queueing one more right after this',
+    'you + this track = unmatched',
+  ];
+  const pick = lines[Math.floor(Math.random() * lines.length)];
+  pushSoloWhisper('aria', pick);
+  spawnDuoReaction('🫶', 68);
+});
+
+document.getElementById('sim-aria-voice')?.addEventListener('click', () => {
+  clearTimeout(duoAriaSpeakTimer);
+  duoOpt.partnerSpeaking = !duoOpt.partnerSpeaking;
+  renderSoloDuoUi();
+  if (duoOpt.partnerSpeaking) {
+    duoAriaSpeakTimer = setTimeout(() => {
+      duoOpt.partnerSpeaking = false;
+      renderSoloDuoUi();
+    }, 3200);
+  }
+});
+
+document.getElementById('sim-aria-react')?.addEventListener('click', () => {
+  const emojis = ['🫶', '🌙', '🔥', '🥹', '✨'];
+  spawnDuoReaction(emojis[Math.floor(Math.random() * emojis.length)], 72);
 });
 
 renderSoloPlayerUi();
