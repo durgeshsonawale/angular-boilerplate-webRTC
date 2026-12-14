@@ -30,17 +30,41 @@
         type="button"
         class="duo-invite-pill mono"
         [class.is-active]="duoPhase() !== 'off'"
+        [class.is-live]="duoLive()"
         title="Optional: invite a friend to vibe on the same music"
         (click)="toggleDuoDrawer()"
       >
-        <span class="duo-invite-pill__dot" aria-hidden="true"></span>
+        <svg class="duo-hand-pill-svg" viewBox="0 0 36 22" fill="none" aria-hidden="true">
+          <g class="hand-left">
+            <rect x="1" y="8" width="7" height="7" rx="2.5" fill="#ff2e63" />
+            <path
+              d="M7 9.2h6.8a1.6 1.6 0 0 1 1.6 1.6v0.4h3.2a1.4 1.4 0 0 1 0 2.8H14.5l-1.4 1.5a1.5 1.5 0 0 1-1.1.45H7V9.2z"
+              fill="#ffd8be"
+            />
+            <path d="M12.2 9.2l1.6-2.1a1.3 1.3 0 0 1 2.1 1.5l-1.1 1.6" fill="#ffd8be" />
+          </g>
+          <g class="hand-right">
+            <rect x="28" y="8" width="7" height="7" rx="2.5" fill="#38f9d7" />
+            <path
+              d="M29 9.2h-6.2a1.5 1.5 0 0 0-1.5 1.5v0.5H18.8a1.4 1.4 0 0 0 0 2.8h3.7l1.3 1.5a1.5 1.5 0 0 0 1.1.45H29V9.2z"
+              fill="#f3c6a5"
+            />
+          </g>
+          <path
+            class="hand-spark"
+            d="M18 2.2v2.4M14.8 3.8l1.2 1.7M21.2 3.8L20 5.5"
+            stroke="#38f9d7"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          />
+        </svg>
         <span>
           @if (duoPhase() === 'off') {
-            〰 vibe with a friend
+            vibe with a friend
           } @else if (duoLive()) {
-            〰 duo · #{{ jamCode() }}
+            duo · #{{ jamCode() }}
           } @else {
-            〰 duo setup · #{{ jamCode() || '...' }}
+            duo setup · #{{ jamCode() || '...' }}
           }
         </span>
       </button>
@@ -77,21 +101,57 @@
 
   @if (duoPhase() === 'invite') {
     <section class="solo-duo-drawer" aria-label="Optional two-person sync setup">
-      <div class="solo-duo-drawer__host">
-        <span class="mono duo-kicker">OPTIONAL DUO MODE // SHAREABLE 2-SEAT SYNC</span>
-        <div class="solo-duo-drawer__row">
-          <span class="duo-code-chip mono">
-            {{ jamBusy() ? 'CREATING...' : 'SYNC #' + (jamCode() || '----') }}
-          </span>
-          <button
-            type="button"
-            class="fx-pill"
-            [disabled]="!jamCode()"
-            (click)="copyInviteLink()"
-          >
-            {{ inviteCopied() ? '✓ link copied!' : 'copy invite link' }}
-          </button>
-          <span class="duo-wait-note mono">waiting for friend to tap link...</span>
+      <div class="solo-duo-drawer__intro">
+        <div class="duo-cartoon-scene duo-cartoon-scene--waiting" aria-hidden="true">
+          <svg viewBox="0 0 120 56" fill="none">
+            <circle class="handshake-aura" cx="60" cy="28" r="18" fill="#38f9d7" fill-opacity="0.16" />
+            <g class="cartoon-arm cartoon-arm--host">
+              <rect x="4" y="21" width="22" height="16" rx="6" fill="#ff2e63" />
+              <circle cx="20" cy="29" r="2.2" fill="#fff" fill-opacity="0.7" />
+              <path
+                d="M24 22.5h18.5c2.2 0 4 1.8 4 4v0.6h8.2a2.6 2.6 0 0 1 0 5.2H44.6l-3.2 4.1a3.2 3.2 0 0 1-2.5 1.2H24V22.5z"
+                fill="#ffd8be"
+              />
+              <path
+                d="M36.5 22.5l4.4-5.8a2.5 2.5 0 0 1 4.1 2.9l-2.8 4.1"
+                fill="#ffd8be"
+              />
+            </g>
+            <g class="cartoon-arm cartoon-arm--guest-ghost">
+              <rect x="94" y="21" width="22" height="16" rx="6" fill="#38f9d7" fill-opacity="0.35" stroke="#38f9d7" stroke-dasharray="3 2" />
+              <path
+                d="M96 22.5H78.5c-2.2 0-4 1.8-4 4v0.6h-7.2a2.6 2.6 0 0 0 0 5.2h9.1l3.2 4.1a3.2 3.2 0 0 0 2.5 1.2H96V22.5z"
+                fill="#f3c6a5"
+                fill-opacity="0.65"
+                stroke="#38f9d7"
+                stroke-width="1.2"
+                stroke-dasharray="3 2"
+              />
+            </g>
+            <g class="handshake-notes">
+              <path d="M58 14V6l5 1.8" stroke="#38f9d7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="56.5" cy="14.5" r="2.2" fill="#38f9d7" />
+              <path d="M68 17l1.2-2.6 1.2 2.6 2.6 1.2-2.6 1.2-1.2 2.6-1.2-2.6-2.6-1.2z" fill="#ff2e63" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="solo-duo-drawer__host">
+          <span class="mono duo-kicker">OPTIONAL DUO MODE // SHAREABLE 2-SEAT SYNC</span>
+          <div class="solo-duo-drawer__row">
+            <span class="duo-code-chip mono">
+              {{ jamBusy() ? 'CREATING...' : 'SYNC #' + (jamCode() || '----') }}
+            </span>
+            <button
+              type="button"
+              class="fx-pill"
+              [disabled]="!jamCode()"
+              (click)="copyInviteLink()"
+            >
+              {{ inviteCopied() ? '✓ link copied!' : 'copy invite link' }}
+            </button>
+            <span class="duo-wait-note mono">holding out a hand — waiting for friend...</span>
+          </div>
         </div>
       </div>
 
@@ -150,11 +210,37 @@
       @if (duoPhase() === 'gate') {
         <div class="duo-tap-gate-overlay">
           <div class="duo-tap-gate">
+            <div class="duo-cartoon-scene duo-cartoon-scene--clasp" aria-hidden="true">
+              <svg viewBox="0 0 120 56" fill="none">
+                <circle class="handshake-aura" cx="60" cy="28" r="20" fill="#38f9d7" fill-opacity="0.22" />
+                <g class="cartoon-arm cartoon-arm--meet-left">
+                  <rect x="6" y="21" width="24" height="16" rx="6" fill="#ff2e63" />
+                  <path
+                    d="M28 22.5h19c2.2 0 4 1.8 4 4v0.6h6a2.6 2.6 0 0 1 0 5.2H47l-3.2 4.1a3.2 3.2 0 0 1-2.5 1.2H28V22.5z"
+                    fill="#ffd8be"
+                  />
+                </g>
+                <g class="cartoon-arm cartoon-arm--meet-right">
+                  <rect x="90" y="21" width="24" height="16" rx="6" fill="#38f9d7" />
+                  <path
+                    d="M92 22.5H73c-2.2 0-4 1.8-4 4v0.6h-6a2.6 2.6 0 0 0 0 5.2h10l3.2 4.1a3.2 3.2 0 0 0 2.5 1.2H92V22.5z"
+                    fill="#f3c6a5"
+                  />
+                </g>
+                <path
+                  class="handshake-spark-burst"
+                  d="M60 11v5M51 15l3 3.5M69 15l-3 3.5M60 44v-4"
+                  stroke="#38f9d7"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
             <div class="duo-tap-gate__avatars" aria-hidden="true">
               <span class="duo-avatar-chip duo-avatar-chip--partner">
                 {{ jamSummary()?.peers?.[0]?.initials || 'FR' }}
               </span>
-              <span class="duo-wave-bridge">〰</span>
+              <span class="duo-wave-bridge">🤝</span>
               <span class="duo-avatar-chip duo-avatar-chip--me">{{ myInitials() }}</span>
             </div>
             <p class="duo-tap-gate__title">

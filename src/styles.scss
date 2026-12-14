@@ -1799,6 +1799,238 @@ body {
   }
 }
 
+.duo-hand-pill-svg {
+  width: 28px;
+  height: 18px;
+  flex-shrink: 0;
+  overflow: visible;
+
+  .hand-left {
+    transform-origin: 6px 12px;
+    animation: pillHandReach 2.4s ease-in-out infinite;
+  }
+
+  .hand-right {
+    transform-origin: 30px 12px;
+    opacity: 0.78;
+    animation: pillHandBeckon 2.4s ease-in-out infinite;
+  }
+
+  .hand-spark {
+    transform-origin: 18px 6px;
+    animation: pillSparkPop 2.4s ease-in-out infinite;
+  }
+}
+
+.duo-invite-pill:hover .duo-hand-pill-svg,
+.duo-invite-pill.is-live .duo-hand-pill-svg {
+  .hand-left {
+    transform: translateX(2.4px) rotate(-4deg);
+  }
+
+  .hand-right {
+    opacity: 1;
+    transform: translateX(-2.4px) rotate(4deg);
+  }
+}
+
+.solo-duo-drawer__intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.solo-duo-drawer__host {
+  flex: 1;
+  min-width: 190px;
+}
+
+.duo-cartoon-scene {
+  width: 108px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  background: rgb(5 6 14 / 0.55);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .handshake-aura {
+    transform-origin: 60px 28px;
+    animation: auraPulse 2.2s ease-in-out infinite;
+  }
+
+  &--waiting {
+    .cartoon-arm--host {
+      transform-origin: 14px 29px;
+      animation: armOfferHand 2s ease-in-out infinite;
+    }
+
+    .cartoon-arm--guest-ghost {
+      transform-origin: 102px 29px;
+      animation: armGhostInvite 2s ease-in-out infinite;
+    }
+
+    .handshake-notes {
+      animation: noteFloat 2s ease-in-out infinite;
+    }
+  }
+
+  &--clasp {
+    width: 124px;
+    height: 56px;
+
+    .cartoon-arm--meet-left {
+      transform-origin: 18px 29px;
+      animation: handshakePumpLeft 1.6s ease-in-out infinite;
+    }
+
+    .cartoon-arm--meet-right {
+      transform-origin: 102px 29px;
+      animation: handshakePumpRight 1.6s ease-in-out infinite;
+    }
+
+    .handshake-spark-burst {
+      transform-origin: 60px 26px;
+      animation: sparkBurst 1.6s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes pillHandReach {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  45% {
+    transform: translateX(2.5px) rotate(-6deg);
+  }
+  70% {
+    transform: translateX(1.2px) rotate(3deg);
+  }
+}
+
+@keyframes pillHandBeckon {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.65;
+  }
+  45% {
+    transform: translateX(-2px);
+    opacity: 1;
+  }
+}
+
+@keyframes pillSparkPop {
+  0%,
+  25%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes armOfferHand {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  45% {
+    transform: translate(6px, -2px) rotate(-6deg);
+  }
+  70% {
+    transform: translate(4px, 1px) rotate(3deg);
+  }
+}
+
+@keyframes armGhostInvite {
+  0%,
+  100% {
+    transform: translateX(4px);
+    opacity: 0.48;
+  }
+  50% {
+    transform: translateX(-5px);
+    opacity: 0.92;
+  }
+}
+
+@keyframes noteFloat {
+  0%,
+  100% {
+    transform: translateY(1px) scale(0.95);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(-4px) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes handshakePumpLeft {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(3px, -2.5px) rotate(-4deg);
+  }
+}
+
+@keyframes handshakePumpRight {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(-3px, -2.5px) rotate(4deg);
+  }
+}
+
+@keyframes sparkBurst {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes auraPulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duo-hand-pill-svg *,
+  .duo-cartoon-scene * {
+    animation: none !important;
+  }
+}
+
 .duo-sync-pill {
   color: var(--mood-b);
   background: color-mix(in srgb, var(--mood-b) 12%, rgb(10 12 22 / 0.75));
@@ -2032,6 +2264,10 @@ body {
   font-size: 0.7rem;
   font-weight: 700;
   color: var(--text);
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .duo-listener-mic {
@@ -2140,9 +2376,104 @@ body {
 }
 
 @media (max-width: 640px) {
+  .duo-invite-pill,
+  .duo-sync-pill {
+    max-width: 100%;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.62rem;
+  }
+
+  .duo-hand-pill-svg {
+    width: 24px;
+    height: 15px;
+  }
+
+  .solo-duo-drawer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.78rem 0.85rem;
+    gap: 0.65rem;
+
+    &__intro {
+      gap: 0.6rem;
+    }
+
+    &__host {
+      min-width: 170px;
+    }
+
+    &__join {
+      width: 100%;
+
+      .pill-input {
+        min-width: 0;
+        flex: 1;
+      }
+    }
+  }
+
+  .duo-cartoon-scene {
+    width: 88px;
+    height: 42px;
+
+    &--clasp {
+      width: 104px;
+      height: 48px;
+    }
+  }
+
+  .duo-tap-gate-overlay {
+    padding: 0.7rem;
+    overflow-y: auto;
+  }
+
+  .duo-tap-gate {
+    padding: 0.95rem 0.85rem;
+    gap: 0.45rem;
+  }
+
+  .duo-avatar-chip {
+    width: 32px;
+    height: 32px;
+    font-size: 0.68rem;
+  }
+
+  .duo-stage-hud {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.42rem;
+  }
+
+  .duo-voice-bar {
+    justify-content: center;
+  }
+
+  .solo-stage-core {
+    gap: 0.6rem;
+  }
+
+  .duo-listener-node {
+    min-width: 56px;
+    max-width: 72px;
+  }
+
+  .duo-listener-name {
+    max-width: 68px;
+  }
+
   .solo-sanctuary.is-duo-live .vinyl-disc {
-    width: 118px;
-    height: 118px;
+    width: 112px;
+    height: 112px;
+  }
+
+  .solo-sanctuary.is-duo-live .gyro-ring--a {
+    width: 156px;
+    height: 156px;
+  }
+
+  .solo-sanctuary.is-duo-live .gyro-ring--b {
+    width: 178px;
+    height: 178px;
   }
 
   .duo-avatar-ring {
@@ -2159,7 +2490,7 @@ body {
     justify-content: center;
   }
 
-  .solo-duo-drawer__join .pill-input {
+  .duo-whisper-form {
     min-width: 0;
     width: 100%;
   }
