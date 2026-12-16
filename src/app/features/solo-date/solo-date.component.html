@@ -3,6 +3,7 @@
   [class.is-playing]="isPlaying()"
   [class.is-buffering]="isBuffering()"
   [class.is-duo-live]="duoLive()"
+  [attr.data-mobile-pane]="mobilePane()"
   [style.--mood-a]="activeMood().accent_a"
   [style.--mood-b]="activeMood().accent_b"
   [style.--spin-dur]="spinDuration()"
@@ -10,7 +11,7 @@
   <header class="solo-topbar">
     <div class="solo-title-group">
       <span class="mono solo-eyebrow">
-        {{ duoLive() ? 'AFTER HOURS // DUO FREQUENCY' : 'AFTER HOURS // SOLO DATE RITUAL' }}
+        {{ duoLive() ? 'AFTER HOURS · DUO FREQUENCY' : 'AFTER HOURS · SOLO DATE RITUAL' }}
       </span>
       <span
         class="listener-pill"
@@ -25,49 +26,6 @@
           {{ activeListeners() }} {{ activeListeners() === 1 ? 'LISTENER' : 'LISTENING' }}
         </span>
       </span>
-
-      <button
-        type="button"
-        class="duo-invite-pill mono"
-        [class.is-active]="duoPhase() !== 'off'"
-        [class.is-live]="duoLive()"
-        title="Optional: invite a friend to vibe on the same music"
-        (click)="toggleDuoDrawer()"
-      >
-        <svg class="duo-hand-pill-svg" viewBox="0 0 36 22" fill="none" aria-hidden="true">
-          <g class="hand-left">
-            <rect x="1" y="8" width="7" height="7" rx="2.5" fill="#ff2e63" />
-            <path
-              d="M7 9.2h6.8a1.6 1.6 0 0 1 1.6 1.6v0.4h3.2a1.4 1.4 0 0 1 0 2.8H14.5l-1.4 1.5a1.5 1.5 0 0 1-1.1.45H7V9.2z"
-              fill="#ffd8be"
-            />
-            <path d="M12.2 9.2l1.6-2.1a1.3 1.3 0 0 1 2.1 1.5l-1.1 1.6" fill="#ffd8be" />
-          </g>
-          <g class="hand-right">
-            <rect x="28" y="8" width="7" height="7" rx="2.5" fill="#38f9d7" />
-            <path
-              d="M29 9.2h-6.2a1.5 1.5 0 0 0-1.5 1.5v0.5H18.8a1.4 1.4 0 0 0 0 2.8h3.7l1.3 1.5a1.5 1.5 0 0 0 1.1.45H29V9.2z"
-              fill="#f3c6a5"
-            />
-          </g>
-          <path
-            class="hand-spark"
-            d="M18 2.2v2.4M14.8 3.8l1.2 1.7M21.2 3.8L20 5.5"
-            stroke="#38f9d7"
-            stroke-width="1.7"
-            stroke-linecap="round"
-          />
-        </svg>
-        <span>
-          @if (duoPhase() === 'off') {
-            vibe with a friend
-          } @else if (duoLive()) {
-            duo · #{{ jamCode() }}
-          } @else {
-            duo setup · #{{ jamCode() || '...' }}
-          }
-        </span>
-      </button>
 
       @if (duoLive()) {
         <span class="duo-sync-pill mono">
@@ -95,82 +53,216 @@
     </div>
   </header>
 
+  <button
+    type="button"
+    class="duo-callout-banner"
+    [class.is-active]="duoPhase() !== 'off'"
+    [class.is-live]="duoLive()"
+    title="Optional: invite a friend to vibe on the same music"
+    (click)="openDuoModal()"
+  >
+    <span class="duo-callout-banner__left">
+      <span class="duo-callout-badge mono">{{ duoLive() ? 'DUO LIVE' : 'NEW · 2-SEAT SYNC' }}</span>
+      <svg class="duo-hand-pill-svg" viewBox="0 0 36 22" fill="none" aria-hidden="true">
+        <g class="hand-left">
+          <rect x="1" y="8" width="7" height="7" rx="2.5" fill="#ff2e63" />
+          <path
+            d="M7 9.2h6.8a1.6 1.6 0 0 1 1.6 1.6v0.4h3.2a1.4 1.4 0 0 1 0 2.8H14.5l-1.4 1.5a1.5 1.5 0 0 1-1.1.45H7V9.2z"
+            fill="#ffd8be"
+          />
+          <path d="M12.2 9.2l1.6-2.1a1.3 1.3 0 0 1 2.1 1.5l-1.1 1.6" fill="#ffd8be" />
+        </g>
+        <g class="hand-right">
+          <rect x="28" y="8" width="7" height="7" rx="2.5" fill="#38f9d7" />
+          <path
+            d="M29 9.2h-6.2a1.5 1.5 0 0 0-1.5 1.5v0.5H18.8a1.4 1.4 0 0 0 0 2.8h3.7l1.3 1.5a1.5 1.5 0 0 0 1.1.45H29V9.2z"
+            fill="#f3c6a5"
+          />
+        </g>
+        <path
+          class="hand-spark"
+          d="M18 2.2v2.4M14.8 3.8l1.2 1.7M21.2 3.8L20 5.5"
+          stroke="#38f9d7"
+          stroke-width="1.7"
+          stroke-linecap="round"
+        />
+      </svg>
+      <span class="duo-callout-copy">
+        @if (duoLive()) {
+          <strong>duo session · #{{ jamCode() }}</strong>
+          <span>dancing together on synced frequency — tap for code</span>
+        } @else if (duoPhase() === 'invite') {
+          <strong>duo invite ready · #{{ jamCode() || '----' }}</strong>
+          <span>share code or tap to finish connecting</span>
+        } @else {
+          <strong>vibe with a friend · duo frequency</strong>
+          <span>invite 1 person via code — synced drops, whispers &amp; voice</span>
+        }
+      </span>
+    </span>
+    <span class="duo-callout-cta mono">
+      {{ duoLive() ? 'manage duo ↗' : duoPhase() === 'invite' ? 'open popup ↗' : 'open invite →' }}
+    </span>
+  </button>
+
   @if (jamError()) {
     <p class="duo-error-banner mono" role="status">{{ jamError() }}</p>
   }
 
+  <div class="solo-mobile-mini" aria-label="Mini player bar">
+    <button
+      type="button"
+      class="solo-mobile-mini__main"
+      aria-label="Open player deck"
+      (click)="setMobilePane('deck')"
+    >
+      <span class="solo-mobile-mini__art">
+        @if (currentTrack().thumbnail_url) {
+          <img [src]="currentTrack().thumbnail_url" [alt]="currentTrack().title" />
+        } @else {
+          <span>{{ currentTrack().emoji }}</span>
+        }
+      </span>
+      <span class="solo-mobile-mini__text">
+        <span class="solo-mobile-mini__title">{{ currentTrack().title }}</span>
+        <span class="solo-mobile-mini__sub">
+          {{ duoLive() ? 'DUO · ' + currentTrack().artist : currentTrack().artist }}
+        </span>
+      </span>
+    </button>
+    <div class="solo-mobile-mini__actions">
+      <button
+        type="button"
+        class="solo-mobile-mini__btn solo-mobile-mini__btn--play"
+        [attr.aria-label]="isPlaying() ? 'Pause track' : 'Play track'"
+        (click)="togglePlay()"
+      >
+        {{ isPlaying() ? '❚❚' : '▶' }}
+      </button>
+      <button
+        type="button"
+        class="solo-mobile-mini__btn"
+        aria-label="Next track mini"
+        (click)="nextTrack()"
+      >
+        ⏭
+      </button>
+    </div>
+  </div>
+
+  <div class="solo-mobile-tabs" role="tablist" aria-label="After Hours view switch">
+    <button
+      type="button"
+      class="solo-mobile-tabs__btn"
+      [class.is-active]="mobilePane() === 'deck'"
+      role="tab"
+      [attr.aria-selected]="mobilePane() === 'deck'"
+      (click)="setMobilePane('deck')"
+    >
+      player deck
+    </button>
+    <button
+      type="button"
+      class="solo-mobile-tabs__btn"
+      [class.is-active]="mobilePane() === 'queue'"
+      role="tab"
+      [attr.aria-selected]="mobilePane() === 'queue'"
+      (click)="setMobilePane('queue')"
+    >
+      tracks &amp; search <span class="mono solo-mobile-tabs__count">{{ trackCountBadge() }}</span>
+    </button>
+  </div>
+
   @if (duoPhase() === 'invite') {
-    <section class="solo-duo-drawer" aria-label="Optional two-person sync setup">
-      <div class="solo-duo-drawer__intro">
-        <div class="duo-cartoon-scene duo-cartoon-scene--waiting" aria-hidden="true">
-          <svg viewBox="0 0 120 56" fill="none">
-            <circle class="handshake-aura" cx="60" cy="28" r="18" fill="#38f9d7" fill-opacity="0.16" />
-            <g class="cartoon-arm cartoon-arm--host">
-              <rect x="4" y="21" width="22" height="16" rx="6" fill="#ff2e63" />
-              <circle cx="20" cy="29" r="2.2" fill="#fff" fill-opacity="0.7" />
-              <path
-                d="M24 22.5h18.5c2.2 0 4 1.8 4 4v0.6h8.2a2.6 2.6 0 0 1 0 5.2H44.6l-3.2 4.1a3.2 3.2 0 0 1-2.5 1.2H24V22.5z"
-                fill="#ffd8be"
-              />
-              <path
-                d="M36.5 22.5l4.4-5.8a2.5 2.5 0 0 1 4.1 2.9l-2.8 4.1"
-                fill="#ffd8be"
-              />
-            </g>
-            <g class="cartoon-arm cartoon-arm--guest-ghost">
-              <rect x="94" y="21" width="22" height="16" rx="6" fill="#38f9d7" fill-opacity="0.35" stroke="#38f9d7" stroke-dasharray="3 2" />
-              <path
-                d="M96 22.5H78.5c-2.2 0-4 1.8-4 4v0.6h-7.2a2.6 2.6 0 0 0 0 5.2h9.1l3.2 4.1a3.2 3.2 0 0 0 2.5 1.2H96V22.5z"
-                fill="#f3c6a5"
-                fill-opacity="0.65"
-                stroke="#38f9d7"
-                stroke-width="1.2"
-                stroke-dasharray="3 2"
-              />
-            </g>
-            <g class="handshake-notes">
-              <path d="M58 14V6l5 1.8" stroke="#38f9d7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              <circle cx="56.5" cy="14.5" r="2.2" fill="#38f9d7" />
-              <path d="M68 17l1.2-2.6 1.2 2.6 2.6 1.2-2.6 1.2-1.2 2.6-1.2-2.6-2.6-1.2z" fill="#ff2e63" />
-            </g>
-          </svg>
+    <div class="duo-modal-backdrop" (click)="onDuoModalBackdropClick($event)">
+      <section
+        class="duo-modal-card solo-duo-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="duo-modal-heading"
+      >
+        <div class="duo-modal-card__head">
+          <span id="duo-modal-heading" class="mono duo-kicker">OPTIONAL DUO MODE · 2-SEAT SYNC</span>
+          <button
+            type="button"
+            class="duo-modal-close"
+            aria-label="Close Duo popup"
+            (click)="closeDuo()"
+          >
+            ✕
+          </button>
         </div>
 
-        <div class="solo-duo-drawer__host">
-          <span class="mono duo-kicker">OPTIONAL DUO MODE // SHAREABLE 2-SEAT SYNC</span>
-          <div class="solo-duo-drawer__row">
-            <span class="duo-code-chip mono">
-              {{ jamBusy() ? 'CREATING...' : 'SYNC #' + (jamCode() || '----') }}
-            </span>
-            <button
-              type="button"
-              class="fx-pill"
-              [disabled]="!jamCode()"
-              (click)="copyInviteLink()"
-            >
-              {{ inviteCopied() ? '✓ link copied!' : 'copy invite link' }}
-            </button>
-            <span class="duo-wait-note mono">holding out a hand — waiting for friend...</span>
+        <div class="solo-duo-drawer__intro">
+          <div class="duo-cartoon-scene duo-cartoon-scene--waiting" aria-hidden="true">
+            <svg viewBox="0 0 120 56" fill="none">
+              <circle class="handshake-aura" cx="60" cy="28" r="18" fill="#38f9d7" fill-opacity="0.16" />
+              <g class="cartoon-arm cartoon-arm--host">
+                <rect x="4" y="21" width="22" height="16" rx="6" fill="#ff2e63" />
+                <circle cx="20" cy="29" r="2.2" fill="#fff" fill-opacity="0.7" />
+                <path
+                  d="M24 22.5h18.5c2.2 0 4 1.8 4 4v0.6h8.2a2.6 2.6 0 0 1 0 5.2H44.6l-3.2 4.1a3.2 3.2 0 0 1-2.5 1.2H24V22.5z"
+                  fill="#ffd8be"
+                />
+                <path
+                  d="M36.5 22.5l4.4-5.8a2.5 2.5 0 0 1 4.1 2.9l-2.8 4.1"
+                  fill="#ffd8be"
+                />
+              </g>
+              <g class="cartoon-arm cartoon-arm--guest-ghost">
+                <rect x="94" y="21" width="22" height="16" rx="6" fill="#38f9d7" fill-opacity="0.35" stroke="#38f9d7" stroke-dasharray="3 2" />
+                <path
+                  d="M96 22.5H78.5c-2.2 0-4 1.8-4 4v0.6h-7.2a2.6 2.6 0 0 0 0 5.2h9.1l3.2 4.1a3.2 3.2 0 0 0 2.5 1.2H96V22.5z"
+                  fill="#f3c6a5"
+                  fill-opacity="0.65"
+                  stroke="#38f9d7"
+                  stroke-width="1.2"
+                  stroke-dasharray="3 2"
+                />
+              </g>
+              <g class="handshake-notes">
+                <path d="M58 14V6l5 1.8" stroke="#38f9d7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="56.5" cy="14.5" r="2.2" fill="#38f9d7" />
+                <path d="M68 17l1.2-2.6 1.2 2.6 2.6 1.2-2.6 1.2-1.2 2.6-1.2-2.6-2.6-1.2z" fill="#ff2e63" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="solo-duo-drawer__host">
+            <div class="solo-duo-drawer__row">
+              <span class="duo-code-chip mono">
+                {{ jamBusy() ? 'CREATING...' : 'SYNC #' + (jamCode() || '----') }}
+              </span>
+              <button
+                type="button"
+                class="fx-pill"
+                [disabled]="!jamCode()"
+                (click)="copyInviteLink()"
+              >
+                {{ inviteCopied() ? '✓ link copied!' : 'copy invite link' }}
+              </button>
+              <span class="duo-wait-note mono">holding out a hand — waiting for friend...</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <form class="solo-duo-drawer__join" (submit)="onJoinCodeSubmit($event)">
-        <input
-          type="text"
-          class="pill-input mono"
-          [value]="joinCodeDraft()"
-          placeholder="or enter friend's code"
-          maxlength="16"
-          aria-label="Enter Duo invite code"
-          (input)="onJoinCodeInput($event)"
-        />
-        <button type="submit" class="dock-btn dock-btn--lime" [disabled]="jamBusy()">
-          join vibe
-        </button>
-        <button type="button" class="fx-pill" (click)="closeDuo()">✕ solo only</button>
-      </form>
-    </section>
+        <form class="solo-duo-drawer__join" (submit)="onJoinCodeSubmit($event)">
+          <input
+            type="text"
+            class="pill-input mono"
+            [value]="joinCodeDraft()"
+            placeholder="or enter friend's code"
+            maxlength="16"
+            aria-label="Enter Duo invite code"
+            (input)="onJoinCodeInput($event)"
+          />
+          <button type="submit" class="dock-btn dock-btn--lime" [disabled]="jamBusy()">
+            join vibe
+          </button>
+          <button type="button" class="fx-pill" (click)="closeDuo()">✕ solo only</button>
+        </form>
+      </section>
+    </div>
   }
 
   <div class="solo-workspace">
@@ -261,7 +353,9 @@
       }
 
       <div class="solo-3d-rig" [style.transform]="stageTiltTransform()">
-        <canvas #vizCanvas class="solo-viz-canvas" aria-hidden="true"></canvas>
+        @if (!duoLive()) {
+          <canvas #vizCanvas class="solo-viz-canvas" aria-hidden="true"></canvas>
+        }
 
         @if (duoLive()) {
           <div class="duo-react-layer" aria-hidden="true">
@@ -273,77 +367,224 @@
           </div>
         }
 
-        <div class="gyro-ring gyro-ring--a" aria-hidden="true"></div>
-        <div class="gyro-ring gyro-ring--b" aria-hidden="true"></div>
+        @if (!duoLive()) {
+          <div class="gyro-ring gyro-ring--a" aria-hidden="true"></div>
+          <div class="gyro-ring gyro-ring--b" aria-hidden="true"></div>
+        }
 
         <div class="solo-stage-core">
           @if (duoLive()) {
-            <div
-              class="duo-listener-node duo-listener-node--me"
-              [class.is-speaking]="micOn() && meSpeaking()"
-            >
-              <div class="duo-avatar-ring">
-                <span class="duo-avatar-core">{{ myInitials() }}</span>
+            <div #duoGazeStage class="duo-gaze-stage" aria-label="Shared two-person music frequency">
+              <div
+                class="duo-dance-char duo-dance-char--you"
+                [class.is-speaking]="micOn() && meSpeaking()"
+              >
+                <div class="duo-char-art">
+                  <svg class="duo-cartoon-svg" viewBox="0 0 116 168" fill="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="youHoodie" x1="32" y1="74" x2="84" y2="122" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#ff4d7e" />
+                        <stop offset="100%" stop-color="#be1245" />
+                      </linearGradient>
+                    </defs>
+                    <ellipse class="char-aura" cx="58" cy="96" rx="46" ry="52" fill="#ff2e63" fill-opacity="0.14" />
+                    <ellipse class="char-floor-shadow" cx="58" cy="158" rx="28" ry="5.5" fill="#000000" fill-opacity="0.45" />
+                    <g class="char-body-dance">
+                      <g class="char-leg char-leg--left">
+                        <path d="M46 116v28" stroke="#242942" stroke-width="11" stroke-linecap="round" />
+                        <rect x="37" y="142" width="17" height="9" rx="4.5" fill="#ffffff" />
+                        <rect x="37" y="147.5" width="17" height="3.5" rx="1.8" fill="#ff2e63" />
+                      </g>
+                      <g class="char-leg char-leg--right">
+                        <path d="M68 116l4 27" stroke="#1b1f33" stroke-width="11" stroke-linecap="round" />
+                        <rect x="64" y="141" width="18" height="9" rx="4.5" fill="#ffffff" />
+                        <rect x="64" y="146.5" width="18" height="3.5" rx="1.8" fill="#ff2e63" />
+                      </g>
+                      <g class="char-arm char-arm--back">
+                        <path d="M40 82 Q24 94 28 74" stroke="#d81b51" stroke-width="10" stroke-linecap="round" fill="none" />
+                        <circle cx="28" cy="72" r="5" fill="#ffd8be" />
+                      </g>
+                      <rect x="37" y="72" width="42" height="48" rx="17" fill="url(#youHoodie)" />
+                      <path d="M45 96h26v14a8 8 0 0 1-8 8h-10a8 8 0 0 1-8-8V96z" fill="#9f0f39" fill-opacity="0.55" />
+                      <path d="M53 74v13M63 74v11" stroke="#ffd8be" stroke-width="1.8" stroke-linecap="round" />
+                      <g class="char-head-bob">
+                        <path d="M36 44C36 28 45 18 59 18C73 18 82 28 82 44V52H36V44Z" fill="#171929" />
+                        <path d="M38 41C38 29 48 22 60 22C71 22 79 30 79 42v14c0 11-9 19-20.5 19S38 67 38 56V41Z" fill="#ffd8be" />
+                        <path d="M36 39C38 26 48 20 62 21c9 .5 15 5.5 17 12-5-4-12-6-21-5-8 1-14 4-22 11z" fill="#171929" />
+                        <path d="M34 40a24 22 0 0 1 48 0" stroke="#ff2e63" stroke-width="4.5" stroke-linecap="round" />
+                        <rect x="29" y="37" width="9" height="19" rx="4.5" fill="#ff2e63" />
+                        <circle cx="33.5" cy="46.5" r="2.6" fill="#ffd1e0" />
+                        <ellipse class="char-blush" cx="69" cy="56" rx="4.2" ry="2.2" fill="#ff6b98" fill-opacity="0.45" />
+                        <g class="gaze-eye">
+                          <ellipse cx="63" cy="46" rx="5.2" ry="6" fill="#ffffff" />
+                          <ellipse cx="74" cy="46" rx="4.4" ry="5.5" fill="#ffffff" />
+                          <g class="gaze-pupil gaze-pupil--left">
+                            <circle cx="64.5" cy="46" r="2.7" fill="#0d0e1a" />
+                            <circle cx="65.4" cy="44.8" r="1" fill="#ffffff" />
+                            <circle cx="75.2" cy="46" r="2.4" fill="#0d0e1a" />
+                            <circle cx="76" cy="44.8" r="0.9" fill="#ffffff" />
+                          </g>
+                          <rect class="gaze-blink" x="57" y="39" width="23" height="14" rx="6" fill="#ffd8be" />
+                        </g>
+                        <path class="char-mouth" d="M62 60q5 4 10 0" stroke="#9b4b43" stroke-width="2.3" stroke-linecap="round" fill="none" />
+                      </g>
+                      <g class="char-arm char-arm--front">
+                        <path d="M74 82 Q92 92 94 71" stroke="#ff3b6f" stroke-width="10" stroke-linecap="round" fill="none" />
+                        <circle cx="94" cy="69" r="5.2" fill="#ffd8be" />
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="duo-listener-name mono">{{ myName() }}</span>
+                <span class="duo-listener-mic mono">{{ micOn() ? 'mic live' : 'vibing · solo mic off' }}</span>
+                <span class="duo-speak-eq" aria-hidden="true"><span></span><span></span><span></span></span>
               </div>
-              <span class="duo-listener-name mono">{{ myName() }}</span>
-              <span class="duo-listener-mic mono">{{ micOn() ? 'mic live' : 'mic off' }}</span>
-            </div>
-          }
 
-          <div
-            class="vinyl-disc"
-            role="button"
-            tabindex="0"
-            aria-label="Toggle playback"
-            (click)="togglePlay()"
-            (keydown.enter)="togglePlay()"
-            (keydown.space)="$event.preventDefault(); togglePlay()"
-          >
-            <div class="vinyl-grooves"></div>
-            <div class="vinyl-sheen"></div>
-            <div class="vinyl-core">
-              @if (currentTrack().thumbnail_url) {
-                <img [src]="currentTrack().thumbnail_url" [alt]="currentTrack().title" />
-              } @else {
-                <span class="vinyl-core__emoji">{{ currentTrack().emoji }}</span>
-              }
-              <span class="vinyl-spindle"></span>
-            </div>
-          </div>
-
-          @if (duoLive()) {
-            <div
-              class="duo-listener-node duo-listener-node--partner"
-              [class.is-speaking]="partnerSpeaking()"
-            >
-              <div class="duo-avatar-ring">
-                <span class="duo-avatar-core">{{ partner()?.initials || '··' }}</span>
+              <div class="duo-gaze-bridge">
+                <canvas #duoGazeCanvas class="duo-gaze-canvas" aria-hidden="true"></canvas>
+                <div
+                  #duoTravelSong
+                  class="duo-travel-song"
+                  [class.is-playing]="isPlaying()"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Toggle duo playback"
+                  (click)="togglePlay()"
+                  (keydown.enter)="togglePlay()"
+                  (keydown.space)="$event.preventDefault(); togglePlay()"
+                >
+                  <span class="duo-travel-song__art">
+                    @if (currentTrack().thumbnail_url) {
+                      <img [src]="currentTrack().thumbnail_url" [alt]="currentTrack().title" />
+                    } @else {
+                      <span>{{ currentTrack().emoji }}</span>
+                    }
+                  </span>
+                  <span class="duo-travel-song__meta">
+                    <span class="duo-travel-song__title">{{ currentTrack().title }}</span>
+                    <span class="duo-travel-song__sub">{{ currentTrack().artist }}</span>
+                  </span>
+                  <span class="track-eq duo-travel-song__eq" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                  </span>
+                </div>
+                <span class="duo-bridge-status mono">
+                  <span class="gaze-spark-dot"></span>
+                  LIVE SYNC · {{ latencyMs() ?? 24 }}ms
+                </span>
               </div>
-              <span class="duo-listener-name mono">{{ partner()?.name || 'waiting' }}</span>
-              <span class="duo-listener-mic mono">
-                @if (!partner()) {
-                  connecting
-                } @else if (partnerSpeaking()) {
-                  {{ duckOn() ? 'speaking · ducking' : 'speaking' }}
-                } @else if (partner()?.mic_on) {
-                  mic on
+
+              <div
+                class="duo-dance-char duo-dance-char--partner"
+                [class.is-speaking]="partnerSpeaking()"
+              >
+                <div class="duo-char-art">
+                  <svg class="duo-cartoon-svg" viewBox="0 0 116 168" fill="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="ariaHoodie" x1="32" y1="74" x2="84" y2="122" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#38f9d7" />
+                        <stop offset="100%" stop-color="#0ea5e9" />
+                      </linearGradient>
+                    </defs>
+                    <ellipse class="char-aura" cx="58" cy="96" rx="46" ry="52" fill="#38f9d7" fill-opacity="0.14" />
+                    <ellipse class="char-floor-shadow" cx="58" cy="158" rx="28" ry="5.5" fill="#000000" fill-opacity="0.45" />
+                    <g class="char-body-dance char-body-dance--partner">
+                      <g class="char-leg char-leg--left">
+                        <path d="M48 116l-4 27" stroke="#1b263b" stroke-width="11" stroke-linecap="round" />
+                        <rect x="34" y="141" width="18" height="9" rx="4.5" fill="#ffffff" />
+                        <rect x="34" y="146.5" width="18" height="3.5" rx="1.8" fill="#38f9d7" />
+                      </g>
+                      <g class="char-leg char-leg--right">
+                        <path d="M70 116v28" stroke="#24304a" stroke-width="11" stroke-linecap="round" />
+                        <rect x="62" y="142" width="17" height="9" rx="4.5" fill="#ffffff" />
+                        <rect x="62" y="147.5" width="17" height="3.5" rx="1.8" fill="#38f9d7" />
+                      </g>
+                      <g class="char-arm char-arm--back">
+                        <path d="M76 82 Q92 94 88 74" stroke="#0891b2" stroke-width="10" stroke-linecap="round" fill="none" />
+                        <circle cx="88" cy="72" r="5" fill="#f3c6a5" />
+                      </g>
+                      <rect x="37" y="72" width="42" height="48" rx="17" fill="url(#ariaHoodie)" />
+                      <path d="M45 96h26v14a8 8 0 0 1-8 8h-10a8 8 0 0 1-8-8V96z" fill="#0369a1" fill-opacity="0.45" />
+                      <path d="M53 74v11M63 74v13" stroke="#e0fdf9" stroke-width="1.8" stroke-linecap="round" />
+                      <g class="char-head-bob">
+                        <path d="M34 45C34 27 44 17 58 17C72 17 82 27 82 45v13H34V45Z" fill="#1b1830" />
+                        <path d="M37 42C37 30 46 22 57.5 22S78 30 78 42v14c0 11-9 19-20.5 19S37 67 37 56V42Z" fill="#f3c6a5" />
+                        <path d="M36 37c4-11 14-16 26-14 9 1.5 15 6 18 14-6-4-14-6-23-5-8 1-14 4-21 5z" fill="#1b1830" />
+                        <path d="M46 26c6-1.8 11-.8 15 1.5" stroke="#38f9d7" stroke-width="2.4" stroke-linecap="round" />
+                        <path d="M34 40a24 22 0 0 1 48 0" stroke="#38f9d7" stroke-width="4.5" stroke-linecap="round" />
+                        <rect x="78" y="37" width="9" height="19" rx="4.5" fill="#38f9d7" />
+                        <circle cx="82.5" cy="46.5" r="2.6" fill="#d9fff8" />
+                        <ellipse class="char-blush" cx="46" cy="56" rx="4.2" ry="2.2" fill="#38f9d7" fill-opacity="0.32" />
+                        <g class="gaze-eye">
+                          <ellipse cx="42" cy="46" rx="4.4" ry="5.5" fill="#ffffff" />
+                          <ellipse cx="53" cy="46" rx="5.2" ry="6" fill="#ffffff" />
+                          <g class="gaze-pupil gaze-pupil--right">
+                            <circle cx="40.8" cy="46" r="2.4" fill="#0d0e1a" />
+                            <circle cx="41.4" cy="44.8" r="0.9" fill="#ffffff" />
+                            <circle cx="51.5" cy="46" r="2.7" fill="#0d0e1a" />
+                            <circle cx="52.3" cy="44.8" r="1" fill="#ffffff" />
+                          </g>
+                          <rect class="gaze-blink" x="36" y="39" width="23" height="14" rx="6" fill="#f3c6a5" />
+                        </g>
+                        <path class="char-mouth char-mouth--talk" d="M44 60q5 4.2 10 0" stroke="#85453d" stroke-width="2.3" stroke-linecap="round" fill="none" />
+                      </g>
+                      <g class="char-arm char-arm--front">
+                        <path d="M42 82 Q24 92 22 71" stroke="#38f9d7" stroke-width="10" stroke-linecap="round" fill="none" />
+                        <circle cx="22" cy="69" r="5.2" fill="#f3c6a5" />
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="duo-listener-name mono">{{ partner()?.name || 'waiting' }}</span>
+                <span class="duo-listener-mic mono">
+                  @if (!partner()) {
+                    connecting
+                  } @else if (partnerSpeaking()) {
+                    {{ duckOn() ? 'speaking · ducking' : 'speaking' }}
+                  } @else if (partner()?.mic_on) {
+                    mic on
+                  } @else {
+                    listening
+                  }
+                </span>
+                <span class="duo-speak-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+              </div>
+            </div>
+          } @else {
+            <div
+              class="vinyl-disc"
+              role="button"
+              tabindex="0"
+              aria-label="Toggle playback"
+              (click)="togglePlay()"
+              (keydown.enter)="togglePlay()"
+              (keydown.space)="$event.preventDefault(); togglePlay()"
+            >
+              <div class="vinyl-grooves"></div>
+              <div class="vinyl-sheen"></div>
+              <div class="vinyl-core">
+                @if (currentTrack().thumbnail_url) {
+                  <img [src]="currentTrack().thumbnail_url" [alt]="currentTrack().title" />
                 } @else {
-                  listening
+                  <span class="vinyl-core__emoji">{{ currentTrack().emoji }}</span>
                 }
-              </span>
+                <span class="vinyl-spindle"></span>
+              </div>
             </div>
           }
         </div>
 
-        <div class="tonearm" aria-hidden="true">
-          <span class="tonearm__pivot"></span>
-          <span class="tonearm__arm"></span>
-          <span class="tonearm__head"></span>
-        </div>
+        @if (!duoLive()) {
+          <div class="tonearm" aria-hidden="true">
+            <span class="tonearm__pivot"></span>
+            <span class="tonearm__arm"></span>
+            <span class="tonearm__head"></span>
+          </div>
+        }
 
         <div class="solo-float-meta">
           <span class="mono solo-mood-badge">
-            {{ activeMood().label.toUpperCase() }} // {{ activeMood().bpm_label }} · {{ playbackRate() }}×
+            {{ activeMood().label.toUpperCase() }} · {{ activeMood().bpm_label }} · {{ playbackRate() }}×
           </span>
           <h2>{{ currentTrack().title }}</h2>
           <p>{{ currentTrack().artist }} · {{ currentTrack().genre }}</p>
@@ -403,6 +644,18 @@
                 <path
                   d="M12 20.4l-1.35-1.23C5.4 14.4 2 11.32 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.82-3.4 6.9-8.65 11.68z"
                 />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="heart-btn playlist-save-btn"
+              [class.is-saved]="isCurrentInPlaylist()"
+              aria-label="Save current song to playlist"
+              title="Add to playlist"
+              (click)="openPlaylistModal(currentTrack())"
+            >
+              <svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
               </svg>
             </button>
           </div>
@@ -508,7 +761,7 @@
     <!-- Right: ytmusicapi Catalog + Genres + Date Intention -->
     <aside class="solo-queue-panel" aria-label="YouTube Music catalog">
       <div class="solo-whisper-card">
-        <span class="mono whisper-kicker">SOLO DATE INTENTION //</span>
+        <span class="mono whisper-kicker">SOLO DATE INTENTION</span>
         <input
           type="text"
           class="whisper-input"
@@ -532,12 +785,12 @@
         <button type="submit" class="send-circle" aria-label="Search tracks">⌕</button>
       </form>
 
-      <div class="genre-bar" role="group" aria-label="Filter by genre">
+      <div class="genre-bar" role="group" aria-label="Filter by genre or playlist">
         <button
           #likedChip
           type="button"
           class="genre-chip genre-chip--liked"
-          [class.is-on]="selectedGenre() === 'liked'"
+          [class.is-on]="!selectedPlaylistId() && selectedGenre() === 'liked'"
           [class.is-catching]="isLikedCatching()"
           (click)="selectGenre('liked')"
         >
@@ -548,11 +801,30 @@
           </svg>
           liked ({{ likedCount() }})
         </button>
+        @for (pl of playlists(); track pl.id) {
+          <button
+            type="button"
+            class="genre-chip genre-chip--playlist"
+            [class.is-on]="selectedPlaylistId() === pl.id"
+            (click)="selectPlaylist(pl.id)"
+          >
+            <span>{{ pl.emoji }}</span>
+            {{ pl.name }} ({{ pl.tracks.length }})
+          </button>
+        }
+        <button
+          type="button"
+          class="genre-chip genre-chip--new"
+          aria-label="Create playlist"
+          (click)="openPlaylistModal(null)"
+        >
+          + new playlist
+        </button>
         @for (genre of genres(); track genre) {
           <button
             type="button"
             class="genre-chip"
-            [class.is-on]="selectedGenre() === genre"
+            [class.is-on]="!selectedPlaylistId() && selectedGenre() === genre"
             (click)="selectGenre(genre)"
           >
             {{ genre }}
@@ -562,22 +834,41 @@
 
       <div class="solo-queue-head">
         <span class="mono">
-          {{
-            selectedGenre() === 'liked'
-              ? 'LIKED // SAVED LOCALLY'
-              : selectedGenre() === 'all'
-                ? 'CURATED FOR MOOD'
-                : 'GENRE // ' + selectedGenre().toUpperCase()
-          }}
+          @if (activePlaylist(); as pl) {
+            {{ pl.emoji }} PLAYLIST · {{ pl.name.toUpperCase() }}
+          } @else {
+            {{
+              selectedGenre() === 'liked'
+                ? 'LIKED · SAVED LOCALLY'
+                : selectedGenre() === 'all'
+                  ? 'CURATED FOR MOOD'
+                  : 'GENRE · ' + selectedGenre().toUpperCase()
+            }}
+          }
         </span>
-        <span class="mono">{{ tracks().length }} TRACKS</span>
+        <span class="solo-queue-head__right">
+          <span class="mono">{{ tracks().length }} TRACKS</span>
+          @if (activePlaylist()) {
+            <button
+              type="button"
+              class="queue-head-del mono"
+              aria-label="Delete playlist"
+              (click)="deleteActivePlaylist()"
+            >
+              delete
+            </button>
+          }
+        </span>
       </div>
 
       <div class="solo-track-list">
         @for (track of tracks(); track track.video_id; let idx = $index) {
           <div class="track-row" [class.is-active]="track.video_id === currentTrack().video_id">
             <button type="button" class="track-row__main" (click)="selectTrack(idx)">
-              <span class="track-row__art">
+              <span
+                class="track-row__art"
+                [class.is-spinning]="isPlaying() && track.video_id === currentTrack().video_id"
+              >
                 @if (track.thumbnail_url) {
                   <img [src]="track.thumbnail_url" [alt]="track.title" />
                 } @else {
@@ -588,6 +879,11 @@
                 <span class="track-row__title">{{ track.title }}</span>
                 <span class="track-row__sub">{{ track.artist }} · {{ track.genre }}</span>
               </span>
+              @if (track.video_id === currentTrack().video_id) {
+                <span class="track-eq" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </span>
+              }
               <span class="track-row__dur mono">{{ track.duration_label }}</span>
             </button>
             <button
@@ -604,19 +900,139 @@
                 />
               </svg>
             </button>
+            @if (activePlaylist()) {
+              <button
+                type="button"
+                class="track-row__pl-btn track-row__pl-btn--remove"
+                [attr.aria-label]="'Remove ' + track.title + ' from playlist'"
+                title="Remove from playlist"
+                (click)="removeTrackFromActivePlaylist(track.video_id)"
+              >
+                ✕
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="track-row__pl-btn"
+                [class.is-saved]="isTrackInAnyPlaylist(track.video_id)"
+                [attr.aria-label]="'Add ' + track.title + ' to playlist'"
+                title="Add to playlist"
+                (click)="openPlaylistModal(track)"
+              >
+                {{ isTrackInAnyPlaylist(track.video_id) ? '✓' : '+' }}
+              </button>
+            }
           </div>
         } @empty {
           <p class="solo-empty mono">
             {{
-              selectedGenre() === 'liked'
-                ? 'no liked songs yet — tap the heart on any track'
-                : isLoading()
-                  ? 'searching youtube music...'
-                  : 'no matching tracks in current vibe'
+              activePlaylist()
+                ? 'empty playlist — tap + on any song to save it here'
+                : selectedGenre() === 'liked'
+                  ? 'no liked songs yet — tap the heart on any track'
+                  : isLoading()
+                    ? 'searching youtube music...'
+                    : 'no matching tracks in current vibe'
             }}
           </p>
         }
       </div>
     </aside>
   </div>
+
+  @if (playlistModalOpen()) {
+    <div class="duo-modal-backdrop" (click)="onPlaylistModalBackdropClick($event)">
+      <section
+        class="duo-modal-card solo-duo-drawer playlist-modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="playlist-modal-heading"
+      >
+        <div class="duo-modal-card__head">
+          <span id="playlist-modal-heading" class="mono duo-kicker">
+            {{ playlistTargetTrack() ? 'SAVE TO PLAYLIST · LOCAL VAULT' : 'CREATE PLAYLIST · LOCAL VAULT' }}
+          </span>
+          <button
+            type="button"
+            class="duo-modal-close"
+            aria-label="Close playlist popup"
+            (click)="closePlaylistModal()"
+          >
+            ✕
+          </button>
+        </div>
+
+        @if (playlistTargetTrack(); as target) {
+          <div class="playlist-target-preview">
+            <span class="playlist-target-preview__art">
+              @if (target.thumbnail_url) {
+                <img [src]="target.thumbnail_url" [alt]="target.title" />
+              } @else {
+                <span>{{ target.emoji }}</span>
+              }
+            </span>
+            <span class="playlist-target-preview__meta">
+              <strong>{{ target.title }}</strong>
+              <span>{{ target.artist }} · {{ target.genre }}</span>
+            </span>
+          </div>
+
+          @if (playlists().length > 0) {
+            <div class="playlist-picker-list" role="group" aria-label="Toggle playlists for track">
+              @for (pl of playlists(); track pl.id) {
+                <button
+                  type="button"
+                  class="playlist-picker-row"
+                  [class.is-checked]="isTrackInPlaylist(pl.id, target.video_id)"
+                  (click)="toggleTrackInPlaylist(pl.id, target)"
+                >
+                  <span class="playlist-picker-row__left">
+                    <span>{{ pl.emoji }}</span>
+                    <strong>{{ pl.name }}</strong>
+                    <span class="mono">{{ pl.tracks.length }} tracks</span>
+                  </span>
+                  <span class="playlist-picker-row__mark mono">
+                    {{ isTrackInPlaylist(pl.id, target.video_id) ? '✓ saved' : '+ add' }}
+                  </span>
+                </button>
+              }
+            </div>
+          }
+        }
+
+        <form class="playlist-create-form" (submit)="onCreatePlaylistSubmit($event)">
+          <div class="playlist-emoji-strip" role="group" aria-label="Choose playlist icon">
+            @for (emoji of playlistEmojis; track emoji) {
+              <button
+                type="button"
+                class="react-chip"
+                [class.is-active]="newPlaylistEmoji() === emoji"
+                (click)="selectPlaylistEmoji(emoji)"
+              >
+                {{ emoji }}
+              </button>
+            }
+          </div>
+          <div class="playlist-create-form__row">
+            <input
+              type="text"
+              class="pill-input"
+              [value]="newPlaylistName()"
+              placeholder="playlist name (e.g. 2am drive)"
+              maxlength="40"
+              aria-label="Playlist name"
+              (input)="onNewPlaylistNameInput($event)"
+            />
+            <button
+              type="submit"
+              class="dock-btn dock-btn--lime"
+              [disabled]="!newPlaylistName().trim()"
+            >
+              {{ playlistTargetTrack() ? 'create & add' : 'create playlist' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
 </main>

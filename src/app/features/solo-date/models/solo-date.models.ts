@@ -155,3 +155,12 @@ export type JamServerMessage =
       type: 'error';
       detail: string;
     };
+
+export interface UserPlaylist {
+  id: string;
+  name: string;
+  emoji: string;
+  tracks: MusicTrack[];
+  created_at: number;
+  updated_at: number;
+}

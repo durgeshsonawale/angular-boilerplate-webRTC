@@ -9,9 +9,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, map, of, switchMap, tap, timer } from 'rxjs';
-import { MoodPreset, MusicTrack } from '../models/solo-date.models';
+import { MoodPreset, MusicTrack, UserPlaylist } from '../models/solo-date.models';
 import { LikedTracksStoreService } from './liked-tracks-store.service';
 import { MusicApiService } from './music-api.service';
+import { PlaylistsStoreService } from './playlists-store.service';
 
 export const YT_STATE = {
   UNSTARTED: -1,
@@ -178,14 +179,18 @@ export class SoloPlayerService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly musicApi = inject(MusicApiService, { optional: true });
   private readonly likedStore = inject(LikedTracksStoreService);
+  private readonly playlistsStore = inject(PlaylistsStoreService);
 
   readonly likedTracks = this.likedStore.likedTracks;
   readonly likedIds = this.likedStore.likedIds;
+  readonly playlists = this.playlistsStore.playlists;
+  readonly savedPlaylistTrackIds = this.playlistsStore.savedTrackIds;
 
   readonly moods = signal<MoodPreset[]>(DEFAULT_MOODS);
   readonly genres = signal<string[]>(DEFAULT_GENRES);
   readonly selectedMood = signal<string>('night');
   readonly selectedGenre = signal<string>('all');
+  readonly selectedPlaylistId = signal<string | null>(null);
   readonly searchDraft = signal('');
   readonly dateNote = signal('no notifications · just candlelight, vinyl & warm synths');
 
@@ -210,12 +215,26 @@ export class SoloPlayerService {
     () => this.moods().find((m) => m.id === this.selectedMood()) ?? DEFAULT_MOODS[0]
   );
 
+  readonly activePlaylist = computed<UserPlaylist | null>(() => {
+    const id = this.selectedPlaylistId();
+    if (!id) {
+      return null;
+    }
+    return this.playlists().find((pl) => pl.id === id) ?? null;
+  });
+
   readonly tracks = computed<MusicTrack[]>(() => {
-    const isLikedTab = this.selectedGenre() === 'liked';
-    const list = isLikedTab ? this.likedStore.likedTracks() : this.loadedTracks();
+    const activePl = this.activePlaylist();
+    const isLikedTab = !activePl && this.selectedGenre() === 'liked';
+    const isLocalCollection = Boolean(activePl) || isLikedTab;
+    const list = activePl
+      ? activePl.tracks
+      : isLikedTab
+        ? this.likedStore.likedTracks()
+        : this.loadedTracks();
     const draft = this.searchDraft().trim().toLowerCase();
     const fetched = this.fetchedQuery().trim().toLowerCase();
-    if (!draft || (!isLikedTab && draft === fetched)) {
+    if (!draft || (!isLocalCollection && draft === fetched)) {
       return list;
     }
     const tokens = draft.split(/\s+/).filter(Boolean);
@@ -309,6 +328,7 @@ export class SoloPlayerService {
     }
     this.initialized = true;
     void this.likedStore.loadAll();
+    void this.playlistsStore.loadAll();
 
     this.musicApi
       ?.getMoods()
@@ -332,6 +352,7 @@ export class SoloPlayerService {
 
   selectMood(moodId: string): void {
     this.selectedMood.set(moodId);
+    this.selectedPlaylistId.set(null);
     if (this.selectedGenre() === 'liked') {
       this.selectedGenre.set('all');
     }
@@ -342,6 +363,7 @@ export class SoloPlayerService {
   }
 
   selectGenre(genre: string): void {
+    this.selectedPlaylistId.set(null);
     this.selectedGenre.set(genre);
     if (genre === 'liked') {
       const favs = this.likedStore.likedTracks();
@@ -357,19 +379,63 @@ export class SoloPlayerService {
     this.triggerFetch(true);
   }
 
+  selectPlaylist(playlistId: string): void {
+    const target = this.playlists().find((pl) => pl.id === playlistId);
+    if (!target) {
+      return;
+    }
+    this.selectedPlaylistId.set(playlistId);
+    if (target.tracks.length > 0 && !this.isPlaying()) {
+      this.currentTrack.set(target.tracks[0]);
+      this.elapsedSeconds.set(0);
+      this.liveDurationSeconds.set(0);
+    }
+  }
+
   setSearchDraft(query: string): void {
     this.searchDraft.set(query);
-    if (this.selectedGenre() === 'liked') {
+    if (this.selectedPlaylistId() || this.selectedGenre() === 'liked') {
       return;
     }
     this.triggerFetch(false);
   }
 
   submitSearch(): void {
-    if (this.selectedGenre() === 'liked') {
+    if (this.selectedPlaylistId() || this.selectedGenre() === 'liked') {
       return;
     }
     this.triggerFetch(true);
+  }
+
+  async createPlaylist(
+    name: string,
+    emoji = '🎧',
+    initialTrack?: MusicTrack | null
+  ): Promise<UserPlaylist | null> {
+    return this.playlistsStore.createPlaylist(name, emoji, initialTrack);
+  }
+
+  toggleTrackInPlaylist(playlistId: string, track: MusicTrack): void {
+    void this.playlistsStore.toggleTrackInPlaylist(playlistId, track);
+  }
+
+  removeTrackFromPlaylist(playlistId: string, videoId: string): void {
+    void this.playlistsStore.removeTrackFromPlaylist(playlistId, videoId);
+  }
+
+  deletePlaylist(playlistId: string): void {
+    if (this.selectedPlaylistId() === playlistId) {
+      this.selectedPlaylistId.set(null);
+    }
+    void this.playlistsStore.deletePlaylist(playlistId);
+  }
+
+  isTrackInAnyPlaylist(videoId: string): boolean {
+    return this.playlistsStore.isTrackSavedAnywhere(videoId);
+  }
+
+  isTrackInPlaylist(playlistId: string, videoId: string): boolean {
+    return this.playlistsStore.isTrackInPlaylist(playlistId, videoId);
   }
 
   toggleLike(track: MusicTrack): void {

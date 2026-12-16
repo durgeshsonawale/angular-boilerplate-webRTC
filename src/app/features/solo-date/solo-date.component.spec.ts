@@ -3,9 +3,10 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { MusicTrack } from './models/solo-date.models';
+import { MusicTrack, UserPlaylist } from './models/solo-date.models';
 import { LikedTracksStoreService } from './services/liked-tracks-store.service';
 import { MusicApiService } from './services/music-api.service';
+import { PlaylistsStoreService } from './services/playlists-store.service';
 import { SoloJamService } from './services/solo-jam.service';
 import { SoloPlayerService } from './services/solo-player.service';
 import { SoloDateComponent } from './solo-date.component';
@@ -150,6 +151,73 @@ describe('SoloDateComponent', () => {
       },
     };
 
+    const playlists = signal<UserPlaylist[]>([]);
+    const savedTrackIds = computed(() => {
+      const ids = new Set<string>();
+      for (const pl of playlists()) {
+        for (const t of pl.tracks) {
+          ids.add(t.video_id);
+        }
+      }
+      return ids;
+    });
+    const mockPlaylistsStore = {
+      playlists,
+      savedTrackIds,
+      loadAll: jasmine.createSpy('loadAll').and.resolveTo(),
+      isTrackSavedAnywhere: (id: string) => savedTrackIds().has(id),
+      isTrackInPlaylist: (plId: string, id: string) =>
+        playlists().some((pl) => pl.id === plId && pl.tracks.some((t) => t.video_id === id)),
+      createPlaylist: async (
+        name: string,
+        emoji = '🌙',
+        initialTrack?: MusicTrack | null
+      ): Promise<UserPlaylist> => {
+        const created: UserPlaylist = {
+          id: `pl-test-${playlists().length + 1}`,
+          name: name.trim(),
+          emoji,
+          tracks: initialTrack ? [initialTrack] : [],
+          created_at: Date.now(),
+          updated_at: Date.now(),
+        };
+        playlists.update((list) => [created, ...list]);
+        return created;
+      },
+      toggleTrackInPlaylist: async (plId: string, track: MusicTrack): Promise<boolean> => {
+        let added = false;
+        playlists.update((list) =>
+          list.map((pl) => {
+            if (pl.id !== plId) {
+              return pl;
+            }
+            const exists = pl.tracks.some((t) => t.video_id === track.video_id);
+            added = !exists;
+            return {
+              ...pl,
+              tracks: exists
+                ? pl.tracks.filter((t) => t.video_id !== track.video_id)
+                : [track, ...pl.tracks],
+              updated_at: Date.now(),
+            };
+          })
+        );
+        return added;
+      },
+      removeTrackFromPlaylist: async (plId: string, videoId: string): Promise<void> => {
+        playlists.update((list) =>
+          list.map((pl) =>
+            pl.id === plId
+              ? { ...pl, tracks: pl.tracks.filter((t) => t.video_id !== videoId) }
+              : pl
+          )
+        );
+      },
+      deletePlaylist: async (plId: string): Promise<void> => {
+        playlists.update((list) => list.filter((pl) => pl.id !== plId));
+      },
+    };
+
     await TestBed.configureTestingModule({
       imports: [SoloDateComponent],
       providers: [
@@ -157,6 +225,7 @@ describe('SoloDateComponent', () => {
         provideHttpClientTesting(),
         { provide: MusicApiService, useValue: mockMusicApi },
         { provide: LikedTracksStoreService, useValue: mockLikedStore },
+        { provide: PlaylistsStoreService, useValue: mockPlaylistsStore },
       ],
     }).compileComponents();
 
@@ -174,7 +243,8 @@ describe('SoloDateComponent', () => {
     expect(mockMusicApi.getMoods).toHaveBeenCalled();
     expect(mockMusicApi.getTracks).toHaveBeenCalledWith('night', 'all', '');
     expect(el.querySelectorAll('.mood-orb').length).toBe(2);
-    expect(el.querySelectorAll('.genre-chip').length).toBe(4);
+    expect(el.querySelectorAll('.genre-chip:not(.genre-chip--new)').length).toBe(4);
+    expect(el.querySelector('.genre-chip--new')).toBeTruthy();
     expect(el.querySelector('.solo-float-meta h2')?.textContent).toContain('Midnight Drift');
   });
 
@@ -432,16 +502,47 @@ describe('SoloDateComponent', () => {
     expect(player.currentTrack().video_id).toBe('xyz789');
   });
 
-  it('should keep duo mode optional and support invite drawer, whispers, and drift sync', async () => {
+  it('should keep duo mode optional, open popup modal via callout banner, render dancing gaze stage on live, and support mobile tabs', async () => {
     const el = fixture.nativeElement as HTMLElement;
     const jam = TestBed.inject(SoloJamService);
     const player = TestBed.inject(SoloPlayerService);
 
-    // Pure solo mode by default
+    // Pure solo mode by default: single callout banner, no duplicate topbar pill, vinyl disc visible
     expect(jam.phase()).toBe('off');
+    expect(el.querySelector('.duo-invite-pill')).toBeFalsy();
+    expect(el.querySelector('.duo-callout-banner')).toBeTruthy();
     expect(el.querySelector('.solo-duo-drawer')).toBeFalsy();
+    expect(el.querySelector('.vinyl-disc')).toBeTruthy();
+    expect(el.querySelector('.duo-gaze-stage')).toBeFalsy();
 
-    // Open optional Duo invite drawer
+    // Active track row displays live equalizer bars
+    const activeRow = el.querySelector('.track-row.is-active');
+    expect(activeRow?.querySelector('.track-eq')).toBeTruthy();
+
+    // Mobile pane toggle switches between deck and queue
+    const mainEl = el.querySelector<HTMLElement>('.solo-sanctuary');
+    expect(mainEl?.getAttribute('data-mobile-pane')).toBe('deck');
+    const queueTab = Array.from(el.querySelectorAll<HTMLButtonElement>('.solo-mobile-tabs__btn')).find((b) =>
+      b.textContent?.includes('tracks')
+    );
+    queueTab?.click();
+    fixture.detectChanges();
+    expect(mainEl?.getAttribute('data-mobile-pane')).toBe('queue');
+
+    // Open optional Duo invite popup from callout banner
+    el.querySelector<HTMLButtonElement>('.duo-callout-banner')?.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(el.querySelector('.duo-modal-backdrop')).toBeTruthy();
+    expect(el.querySelector('.duo-modal-card.solo-duo-drawer')).toBeTruthy();
+
+    // Close popup with Escape
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(jam.phase()).toBe('off');
+    expect(el.querySelector('.duo-modal-backdrop')).toBeFalsy();
+
+    // Open join gate via code
     await jam.inspectCodeForGate('moon-42');
     fixture.detectChanges();
 
@@ -449,7 +550,7 @@ describe('SoloDateComponent', () => {
     expect(jam.phase()).toBe('gate');
     expect(el.querySelector('.duo-tap-gate')).toBeTruthy();
 
-    // Unlock audio and enter live duo view
+    // Unlock audio and enter live duo view: vinyl disc removed, dancing cartoon gaze stage active
     jam.unlockAndJoin();
     fixture.detectChanges();
 
@@ -457,6 +558,10 @@ describe('SoloDateComponent', () => {
     expect(player.currentTrack().video_id).toBe('xyz789');
     expect(player.isPlaying()).toBeTrue();
     expect(el.querySelector('.duo-stage-hud')).toBeTruthy();
+    expect(el.querySelector('.vinyl-disc')).toBeFalsy();
+    expect(el.querySelector('.duo-gaze-stage')).toBeTruthy();
+    expect(el.querySelectorAll('.duo-dance-char').length).toBe(2);
+    expect(el.querySelector('.duo-travel-song')).toBeTruthy();
 
     jam.sendWhisper('this drop hits');
     jam.sendReaction('🫶');
@@ -465,7 +570,7 @@ describe('SoloDateComponent', () => {
     expect(el.querySelector('.duo-whisper-chip')?.textContent).toContain('this drop hits');
     expect(el.querySelectorAll('.duo-floating-react').length).toBe(1);
 
-    // Leaving duo returns cleanly to pure solo mode
+    // Leaving duo returns cleanly to pure solo mode with vinyl disc restored
     const leaveBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('.duo-voice-bar .fx-pill')).find((b) =>
       b.textContent?.includes('back to solo')
     );
@@ -474,5 +579,73 @@ describe('SoloDateComponent', () => {
 
     expect(jam.phase()).toBe('off');
     expect(el.querySelector('.duo-stage-hud')).toBeFalsy();
+    expect(el.querySelector('.duo-gaze-stage')).toBeFalsy();
+    expect(el.querySelector('.vinyl-disc')).toBeTruthy();
+  });
+
+  it('should create custom playlists, add/remove tracks, switch playlist views, and delete playlists', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+
+    // Click "+ new playlist" chip
+    const newBtn = el.querySelector<HTMLButtonElement>('.genre-chip--new');
+    expect(newBtn).toBeTruthy();
+    newBtn?.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.playlist-modal-card')).toBeTruthy();
+
+    // Create a playlist named "2AM Drive"
+    const nameInput = el.querySelector<HTMLInputElement>('.playlist-create-form input');
+    expect(nameInput).toBeTruthy();
+    if (nameInput) {
+      nameInput.value = '2AM Drive';
+      nameInput.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+
+    const form = el.querySelector<HTMLFormElement>('.playlist-create-form');
+    form?.dispatchEvent(new Event('submit'));
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.playlist-modal-card')).toBeFalsy();
+    const plChip = el.querySelector<HTMLButtonElement>('.genre-chip--playlist');
+    expect(plChip?.textContent).toContain('2AM Drive (0)');
+    expect(el.querySelector('.solo-queue-head')?.textContent).toContain('PLAYLIST · 2AM DRIVE');
+
+    // Return to 'all' and save "Solar Echoes" via its row "+" button
+    const allChip = Array.from(el.querySelectorAll<HTMLButtonElement>('.genre-chip')).find((b) =>
+      b.textContent?.trim() === 'all'
+    );
+    allChip?.click();
+    fixture.detectChanges();
+
+    const rowAddBtns = el.querySelectorAll<HTMLButtonElement>('.track-row__pl-btn');
+    expect(rowAddBtns.length).toBe(2);
+    rowAddBtns[1].click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.playlist-target-preview')?.textContent).toContain('Solar Echoes');
+    const pickerRow = el.querySelector<HTMLButtonElement>('.playlist-picker-row');
+    pickerRow?.click();
+    fixture.detectChanges();
+    expect(pickerRow?.textContent).toContain('saved');
+
+    el.querySelector<HTMLButtonElement>('.playlist-modal-card .duo-modal-close')?.click();
+    fixture.detectChanges();
+
+    // Switch back into "2AM Drive" playlist and verify Solar Echoes is listed, then remove & delete
+    el.querySelector<HTMLButtonElement>('.genre-chip--playlist')?.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.track-row').length).toBe(1);
+    expect(el.querySelector('.track-row__title')?.textContent).toContain('Solar Echoes');
+
+    el.querySelector<HTMLButtonElement>('.track-row__pl-btn--remove')?.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.track-row').length).toBe(0);
+
+    el.querySelector<HTMLButtonElement>('.queue-head-del')?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.genre-chip--playlist')).toBeFalsy();
   });
 });

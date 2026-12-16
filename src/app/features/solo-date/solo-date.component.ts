@@ -1,15 +1,18 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
+  NgZone,
   OnInit,
   PLATFORM_ID,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -26,6 +29,8 @@ import { SoloPlayerService } from './services/solo-player.service';
 })
 export class SoloDateComponent implements OnInit, AfterViewInit {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly documentRef = inject(DOCUMENT);
+  private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute, { optional: true });
   protected readonly player = inject(SoloPlayerService);
@@ -33,6 +38,9 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
 
   private readonly vizCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('vizCanvas');
   private readonly likedChipRef = viewChild<ElementRef<HTMLButtonElement>>('likedChip');
+  private readonly duoGazeStageRef = viewChild<ElementRef<HTMLElement>>('duoGazeStage');
+  private readonly duoGazeCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('duoGazeCanvas');
+  private readonly duoTravelSongRef = viewChild<ElementRef<HTMLElement>>('duoTravelSong');
 
   protected readonly moods = this.player.moods;
   protected readonly genres = this.player.genres;
@@ -84,6 +92,24 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
   );
   protected readonly isLikedCatching = signal(false);
 
+  protected readonly playlists = this.player.playlists;
+  protected readonly selectedPlaylistId = this.player.selectedPlaylistId;
+  protected readonly activePlaylist = this.player.activePlaylist;
+  protected readonly savedPlaylistTrackIds = this.player.savedPlaylistTrackIds;
+  protected readonly playlistModalOpen = signal(false);
+  protected readonly playlistTargetTrack = signal<MusicTrack | null>(null);
+  protected readonly newPlaylistName = signal('');
+  protected readonly newPlaylistEmoji = signal('🌙');
+  protected readonly playlistEmojis = ['🌙', '🎧', '✨', '🔥', '💜', '☔'];
+  protected readonly isCurrentInPlaylist = computed(() =>
+    this.savedPlaylistTrackIds().has(this.currentTrack().video_id)
+  );
+
+  protected readonly mobilePane = signal<'deck' | 'queue'>('deck');
+  protected readonly trackCountBadge = computed(() =>
+    String(this.tracks().length).padStart(2, '0')
+  );
+
   protected readonly activeMood = this.player.activeMood;
   protected readonly spinDuration = this.player.spinDuration;
   protected readonly progressPercent = this.player.progressPercent;
@@ -95,11 +121,45 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
   });
 
   private vizRaf = 0;
+  private duoStreamRaf = 0;
   private catchTimer: ReturnType<typeof setTimeout> | null = null;
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly flyingNodes = new Set<HTMLElement>();
 
   constructor() {
+    if (isPlatformBrowser(this.platformId)) {
+      const handleKeydown = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') {
+          return;
+        }
+        if (this.playlistModalOpen()) {
+          this.closePlaylistModal();
+          return;
+        }
+        if (this.duoPhase() === 'invite') {
+          this.closeDuo();
+        }
+      };
+      this.documentRef.addEventListener('keydown', handleKeydown);
+      this.destroyRef.onDestroy(() => {
+        this.documentRef.removeEventListener('keydown', handleKeydown);
+      });
+    }
+
+    effect(() => {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+      const isLive = this.duoLive();
+      const canvas = this.duoGazeCanvasRef()?.nativeElement;
+      const stage = this.duoGazeStageRef()?.nativeElement ?? null;
+      if (!isLive || !canvas) {
+        this.stopDuoStreamVisualizer();
+        return;
+      }
+      untracked(() => this.startDuoStreamVisualizer(canvas, stage));
+    });
+
     // Only stop the view's canvas animation loop and active particles on route leave.
     this.destroyRef.onDestroy(() => {
       this.player.setLoungeViewActive(false);
@@ -107,6 +167,7 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
         window.cancelAnimationFrame(this.vizRaf);
         this.vizRaf = 0;
       }
+      this.stopDuoStreamVisualizer();
       if (this.catchTimer) {
         clearTimeout(this.catchTimer);
         this.catchTimer = null;
@@ -204,6 +265,20 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
     this.jam.toggleInviteDrawer();
   }
 
+  protected openDuoModal(): void {
+    void this.jam.openInviteFlow();
+  }
+
+  protected onDuoModalBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeDuo();
+    }
+  }
+
+  protected setMobilePane(pane: 'deck' | 'queue'): void {
+    this.mobilePane.set(pane);
+  }
+
   protected copyInviteLink(): void {
     const url = this.jam.inviteUrl();
     if (!url || !isPlatformBrowser(this.platformId)) {
@@ -277,6 +352,85 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
 
   protected isLiked(videoId: string): boolean {
     return this.likedIds().has(videoId);
+  }
+
+  protected selectPlaylist(playlistId: string): void {
+    this.player.selectPlaylist(playlistId);
+  }
+
+  protected openPlaylistModal(track: MusicTrack | null = null): void {
+    this.playlistTargetTrack.set(track);
+    this.newPlaylistName.set('');
+    this.playlistModalOpen.set(true);
+  }
+
+  protected closePlaylistModal(): void {
+    this.playlistModalOpen.set(false);
+    this.playlistTargetTrack.set(null);
+  }
+
+  protected onPlaylistModalBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closePlaylistModal();
+    }
+  }
+
+  protected onNewPlaylistNameInput(event: Event): void {
+    this.newPlaylistName.set((event.target as HTMLInputElement).value);
+  }
+
+  protected selectPlaylistEmoji(emoji: string): void {
+    this.newPlaylistEmoji.set(emoji);
+  }
+
+  protected async onCreatePlaylistSubmit(event: Event): Promise<void> {
+    event.preventDefault();
+    const name = this.newPlaylistName().trim();
+    if (!name) {
+      return;
+    }
+    const targetTrack = this.playlistTargetTrack();
+    const created = await this.player.createPlaylist(
+      name,
+      this.newPlaylistEmoji(),
+      targetTrack
+    );
+    if (!created) {
+      return;
+    }
+    this.newPlaylistName.set('');
+    if (!targetTrack) {
+      this.player.selectPlaylist(created.id);
+    }
+    this.closePlaylistModal();
+  }
+
+  protected toggleTrackInPlaylist(playlistId: string, track: MusicTrack): void {
+    this.player.toggleTrackInPlaylist(playlistId, track);
+  }
+
+  protected removeTrackFromActivePlaylist(videoId: string): void {
+    const active = this.activePlaylist();
+    if (!active) {
+      return;
+    }
+    this.player.removeTrackFromPlaylist(active.id, videoId);
+  }
+
+  protected deleteActivePlaylist(): void {
+    const active = this.activePlaylist();
+    if (!active) {
+      return;
+    }
+    this.player.deletePlaylist(active.id);
+  }
+
+  protected isTrackInAnyPlaylist(videoId: string): boolean {
+    return this.savedPlaylistTrackIds().has(videoId);
+  }
+
+  protected isTrackInPlaylist(playlistId: string, videoId: string): boolean {
+    return this.player.isTrackInPlaylist(playlistId, videoId);
   }
 
   protected onStagePointerMove(event: PointerEvent): void {
@@ -358,7 +512,179 @@ export class SoloDateComponent implements OnInit, AfterViewInit {
       this.vizRaf = window.requestAnimationFrame(draw);
     };
 
-    draw();
+    this.ngZone.runOutsideAngular(() => {
+      draw();
+    });
+  }
+
+  private stopDuoStreamVisualizer(): void {
+    if (this.duoStreamRaf) {
+      window.cancelAnimationFrame(this.duoStreamRaf);
+      this.duoStreamRaf = 0;
+    }
+  }
+
+  private startDuoStreamVisualizer(
+    canvas: HTMLCanvasElement,
+    stageEl: HTMLElement | null
+  ): void {
+    this.stopDuoStreamVisualizer();
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return;
+    }
+
+    const leftPupil = stageEl?.querySelector<SVGGElement>('.gaze-pupil--left') ?? null;
+    const rightPupil = stageEl?.querySelector<SVGGElement>('.gaze-pupil--right') ?? null;
+    const noteSymbols = ['♪', '♫', '✦', '♬'];
+    const particles = Array.from({ length: 14 }, (_, idx) => ({
+      offset: idx / 14,
+      speed: 0.0021 + (idx % 4) * 0.00055,
+      amp: (idx % 2 === 0 ? 1 : -1) * (6 + (idx % 5) * 3.5),
+      size: 9 + (idx % 3) * 2.5,
+      glyph: noteSymbols[idx % noteSymbols.length],
+      tone: idx % 2 === 0 ? 'pink' : 'cyan',
+    }));
+
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let phase = 0;
+
+    const renderFrame = (advance: boolean) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const w = rect.width;
+        const h = rect.height;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const bw = Math.floor(w * dpr);
+        const bh = Math.floor(h * dpr);
+        if (canvas.width !== bw || canvas.height !== bh) {
+          canvas.width = bw;
+          canvas.height = bh;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const playing = this.isPlaying();
+        const rate = this.playbackRate();
+        if (advance) {
+          phase += playing ? 0.042 * rate : 0.014;
+        }
+
+        const startX = 4;
+        const endX = w - 4;
+        const cy = h * 0.56;
+        const span = endX - startX;
+        const waveAmp = playing ? Math.min(h * 0.19, 26) : Math.min(h * 0.08, 10);
+
+        const curvePoint = (u: number, phaseOffset: number, ampScale: number) => {
+          const x = startX + span * u;
+          const envelope = Math.sin(u * Math.PI);
+          const wave =
+            Math.sin(u * Math.PI * 3.2 - phase * 1.45 + phaseOffset) *
+              waveAmp *
+              ampScale *
+              envelope +
+            Math.cos(u * Math.PI * 1.6 + phase * 0.75) * waveAmp * 0.35 * envelope;
+          return { x, y: cy + wave };
+        };
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        const layers = [
+          { offset: 0, amp: 1, width: 10, alpha: playing ? 0.14 : 0.07 },
+          { offset: 0.45, amp: 0.72, width: 3.4, alpha: playing ? 0.45 : 0.24 },
+          { offset: 0.9, amp: 0.42, width: 1.8, alpha: playing ? 0.85 : 0.45 },
+        ];
+        for (const layer of layers) {
+          const grad = ctx.createLinearGradient(startX, cy, endX, cy);
+          grad.addColorStop(0, '#ff2e63');
+          grad.addColorStop(0.5, '#a855f7');
+          grad.addColorStop(1, '#38f9d7');
+          ctx.beginPath();
+          for (let s = 0; s <= 40; s++) {
+            const pt = curvePoint(s / 40, layer.offset, layer.amp);
+            if (s === 0) {
+              ctx.moveTo(pt.x, pt.y);
+            } else {
+              ctx.lineTo(pt.x, pt.y);
+            }
+          }
+          ctx.strokeStyle = grad;
+          ctx.globalAlpha = layer.alpha;
+          ctx.lineWidth = layer.width;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        const dir = playing ? Math.sin(phase * 0.32) : 0;
+        const orbU = playing ? 0.5 + dir * 0.38 : 0.5;
+        const orbPt = curvePoint(orbU, 0.25, 0.85);
+
+        const travelPill = this.duoTravelSongRef()?.nativeElement;
+        if (travelPill) {
+          const pillW = Math.min(Math.max(122, w * 0.62), 210);
+          const halfW = pillW / 2;
+          const clampedX = Math.max(halfW, Math.min(w - halfW, orbPt.x));
+          const clampedY = Math.max(22, Math.min(h - 24, orbPt.y - 26));
+          travelPill.style.width = `${pillW}px`;
+          travelPill.style.transform = `translate3d(${clampedX - halfW}px, ${clampedY}px, 0)`;
+        }
+
+        if (leftPupil && rightPupil) {
+          const lookShift = (orbU - 0.5) * 1.4;
+          const verticalShift = (orbPt.y - cy) * 0.04;
+          leftPupil.setAttribute(
+            'transform',
+            `translate(${(0.8 + lookShift).toFixed(2)}, ${verticalShift.toFixed(2)})`
+          );
+          rightPupil.setAttribute(
+            'transform',
+            `translate(${(-0.8 + lookShift).toFixed(2)}, ${verticalShift.toFixed(2)})`
+          );
+        }
+
+        for (const p of particles) {
+          if (advance) {
+            p.offset = (p.offset + p.speed * (playing ? 1.55 * rate : 0.45)) % 1;
+          }
+          const pt = curvePoint(p.offset, 0.5, 0.65);
+          const fade = Math.sin(p.offset * Math.PI);
+          const yOffset = p.amp * fade * (playing ? 1 : 0.4);
+          ctx.globalAlpha = fade * (playing ? 0.88 : 0.35);
+          ctx.fillStyle = p.tone === 'pink' ? '#ff70a0' : '#7efce7';
+          ctx.font = `700 ${p.size}px system-ui, sans-serif`;
+          ctx.fillText(p.glyph, pt.x - 4, pt.y + yOffset);
+        }
+
+        const glow = ctx.createRadialGradient(orbPt.x, orbPt.y, 1, orbPt.x, orbPt.y, 20);
+        glow.addColorStop(0, '#ffffff');
+        glow.addColorStop(0.35, dir >= 0 ? '#38f9d7' : '#ff2e63');
+        glow.addColorStop(1, 'transparent');
+        ctx.globalAlpha = playing ? 0.95 : 0.5;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(orbPt.x, orbPt.y, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(orbPt.x, orbPt.y, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (advance) {
+        this.duoStreamRaf = window.requestAnimationFrame(() => renderFrame(true));
+      }
+    };
+
+    this.ngZone.runOutsideAngular(() => {
+      renderFrame(!prefersReduced);
+    });
   }
 
   private launchFlyToLikedAnimation(sourceEl: HTMLElement | null): void {

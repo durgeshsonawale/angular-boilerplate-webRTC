@@ -1175,6 +1175,7 @@ const soloState = {
   loopOn: false,
   shuffleOn: false,
   searchQuery: '',
+  mobilePane: 'deck',
 };
 
 let audioCtx = null;
@@ -1310,12 +1311,14 @@ function renderSoloPlayerUi() {
   const root = document.getElementById('view-solo');
   if (!root) return;
   root.dataset.mood = soloState.mood;
+  root.dataset.mobilePane = soloState.mobilePane || 'deck';
   root.classList.toggle('is-playing', soloState.playing);
   const spinSec = (4.5 / soloState.rate).toFixed(2);
   root.style.setProperty('--spin-dur', `${spinSec}s`);
 
   const pack = MOOD_LIBRARY[soloState.mood] || MOOD_LIBRARY.night;
   const track = soloState.tracks[soloState.activeIdx] || pack.tracks[0];
+  let progressPct = 0;
   if (track) {
     document.getElementById('solo-cover-art').textContent = track.emoji || '🎵';
     document.getElementById('solo-track-title').textContent = track.title;
@@ -1323,9 +1326,32 @@ function renderSoloPlayerUi() {
     document.getElementById('solo-mood-badge').textContent = `${pack.label} · ${soloState.rate}×`;
     document.getElementById('solo-time-now').textContent = formatTimer(Math.floor(soloState.elapsed));
     document.getElementById('solo-time-end').textContent = formatTimer(track.dur);
-    const pct = track.dur ? Math.min(100, Math.round((soloState.elapsed / track.dur) * 100)) : 0;
-    document.getElementById('solo-scrub').value = String(pct);
+    progressPct = track.dur ? Math.min(100, Math.round((soloState.elapsed / track.dur) * 100)) : 0;
+    document.getElementById('solo-scrub').value = String(progressPct);
+
+    const miniArt = document.getElementById('solo-mini-art');
+    const miniTitle = document.getElementById('solo-mini-title');
+    const miniArtist = document.getElementById('solo-mini-artist');
+    const miniBar = document.getElementById('solo-mini-progress-bar');
+    if (miniArt) miniArt.textContent = track.emoji || '🌙';
+    if (miniTitle) miniTitle.textContent = track.title;
+    if (miniArtist) miniArtist.textContent = `${track.artist} · ${pack.label.split(' //')[0].toLowerCase()}`;
+    if (miniBar) miniBar.style.width = `${progressPct}%`;
   }
+
+  const miniPlay = document.getElementById('solo-mini-play');
+  if (miniPlay) {
+    miniPlay.textContent = soloState.playing ? '❚❚' : '▶';
+  }
+  const mobileBadge = document.getElementById('solo-mobile-track-badge');
+  if (mobileBadge) {
+    mobileBadge.textContent = String(soloState.tracks.length).padStart(2, '0');
+  }
+  document.querySelectorAll('[data-solo-pane]').forEach((tab) => {
+    const active = tab.dataset.soloPane === (soloState.mobilePane || 'deck');
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
 
   document.getElementById('solo-play').textContent = soloState.playing ? '❚❚ pause vibe' : '▶ play vibe';
   document.getElementById('solo-fx-rain').classList.toggle('is-on', soloState.rainOn);
@@ -1355,11 +1381,18 @@ function renderSoloPlayerUi() {
       (t, idx) => `
       <button type="button" class="track-row ${idx === soloState.activeIdx ? 'is-active' : ''}" data-solo-track="${idx}">
         <span class="track-row__art">${t.emoji || '🎧'}</span>
-        <span>
+        <span class="track-row__meta">
           <span class="track-row__title">${t.title}</span>
           <span class="track-row__sub">${t.artist} · ${t.bpm || 90} bpm · ${t.genre || 'indie'}</span>
         </span>
-        <span class="track-row__dur mono">${formatTimer(t.dur)}</span>
+        <span class="track-row__right">
+          ${
+            idx === soloState.activeIdx
+              ? '<span class="track-eq" aria-label="Playing"><span></span><span></span><span></span><span></span></span>'
+              : ''
+          }
+          <span class="track-row__dur mono">${formatTimer(t.dur)}</span>
+        </span>
       </button>`
     )
     .join('');
@@ -1675,18 +1708,7 @@ function renderSoloDuoUi() {
     listenerText.textContent = isLive ? '2 SYNCED' : '1 LISTENER';
   }
 
-  const toggleBtn = document.getElementById('solo-duo-toggle');
-  const toggleText = document.getElementById('solo-duo-toggle-text');
-  if (toggleBtn && toggleText) {
-    toggleBtn.classList.toggle('is-active', duoOpt.phase !== 'off');
-    toggleText.textContent =
-      duoOpt.phase === 'off'
-        ? '〰 vibe with a friend'
-        : isLive
-          ? `〰 duo · #${duoOpt.code}`
-          : `〰 setting up #${duoOpt.code}`;
-  }
-
+  document.getElementById('solo-duo-callout')?.classList.toggle('is-hidden', duoOpt.phase === 'live');
   document.getElementById('solo-duo-sync-pill')?.classList.toggle('is-hidden', !isLive);
   document.getElementById('solo-duo-drawer')?.classList.toggle('is-hidden', !isInvite);
   document.getElementById('duo-guest-gate')?.classList.toggle('is-hidden', !isGate);
@@ -1727,6 +1749,11 @@ function renderSoloDuoUi() {
 
   const partnerNode = document.getElementById('duo-node-partner');
   partnerNode?.classList.toggle('is-speaking', duoOpt.partnerSpeaking);
+  document.getElementById('gaze-char-partner')?.classList.toggle('is-speaking', duoOpt.partnerSpeaking);
+  const travelEmoji = document.getElementById('duo-travel-emoji');
+  if (travelEmoji && cur) {
+    travelEmoji.textContent = cur.emoji || '🌙';
+  }
   const meMicEl = document.getElementById('duo-me-mic-state');
   if (meMicEl) meMicEl.textContent = duoOpt.micOn ? 'mic live' : 'muted';
   const partnerMicEl = document.getElementById('duo-partner-mic-state');
@@ -1764,8 +1791,8 @@ function copyDuoInviteFeedback(el) {
   }, 1500);
 }
 
-document.getElementById('solo-duo-toggle')?.addEventListener('click', () => {
-  duoOpt.phase = duoOpt.phase === 'off' ? 'invite' : 'off';
+document.getElementById('solo-duo-callout')?.addEventListener('click', () => {
+  duoOpt.phase = 'invite';
   renderSoloPlayerUi();
   renderProtoPill();
 });
@@ -1774,6 +1801,22 @@ document.getElementById('duo-close-drawer')?.addEventListener('click', () => {
   duoOpt.phase = 'off';
   renderSoloPlayerUi();
   renderProtoPill();
+});
+
+document.getElementById('solo-duo-drawer')?.addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    duoOpt.phase = 'off';
+    renderSoloPlayerUi();
+    renderProtoPill();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.mode === 'solo' && duoOpt.phase === 'invite') {
+    duoOpt.phase = 'off';
+    renderSoloPlayerUi();
+    renderProtoPill();
+  }
 });
 
 document.getElementById('duo-end-btn')?.addEventListener('click', () => {
@@ -1887,6 +1930,171 @@ document.getElementById('sim-aria-react')?.addEventListener('click', () => {
   const emojis = ['🫶', '🌙', '🔥', '🥹', '✨'];
   spawnDuoReaction(emojis[Math.floor(Math.random() * emojis.length)], 72);
 });
+
+document.getElementById('solo-mobile-tabs')?.addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-solo-pane]');
+  if (!tab) return;
+  soloState.mobilePane = tab.dataset.soloPane;
+  renderSoloPlayerUi();
+});
+
+document.getElementById('solo-mini-expand')?.addEventListener('click', () => {
+  soloState.mobilePane = 'deck';
+  renderSoloPlayerUi();
+});
+
+document.getElementById('solo-mini-play')?.addEventListener('click', () => {
+  setSoloPlaying(!soloState.playing);
+});
+
+document.getElementById('solo-mini-next')?.addEventListener('click', () => {
+  document.getElementById('solo-next')?.click();
+});
+
+document.getElementById('duo-gaze-stage')?.addEventListener('click', () => {
+  setSoloPlaying(!soloState.playing);
+});
+
+(function initDuoGazeSoundStream() {
+  const stage = document.getElementById('duo-gaze-stage');
+  const canvas = document.getElementById('duo-gaze-canvas');
+  const orb = document.getElementById('duo-travel-song');
+  if (!stage || !canvas || !orb) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const notes = Array.from({ length: 14 }, (_, idx) => ({
+    progress: idx / 14,
+    dir: idx % 2 === 0 ? 1 : -1,
+    speed: 0.0028 + (idx % 5) * 0.0007,
+    lane: (idx % 3) - 1,
+    glyph: idx % 3 === 0 ? '♪' : idx % 3 === 1 ? '♫' : '•',
+    size: idx % 3 === 2 ? 3.2 : 12,
+  }));
+
+  let t = 0;
+
+  function draw() {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0 && duoOpt.phase === 'live') {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(rect.width * dpr);
+      const h = Math.floor(rect.height * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const speedMult = soloState.playing ? soloState.rate : 0.25;
+      t += 0.042 * speedMult;
+
+      const x0 = rect.width * 0.22;
+      const x1 = rect.width * 0.78;
+      const span = Math.max(40, x1 - x0);
+      const midY = rect.height * 0.56;
+      const ampBase = (soloState.playing ? 18 : 6) + (duoOpt.partnerSpeaking ? 9 : 0);
+
+      const soloRoot = document.getElementById('view-solo');
+      const style = soloRoot ? getComputedStyle(soloRoot) : null;
+      const colA = style?.getPropertyValue('--mood-a').trim() || '#ff2e63';
+      const colB = style?.getPropertyValue('--mood-b').trim() || '#38f9d7';
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 3 layered Awwwards-style fluid harmonic audio ribbons between both listeners
+      for (let layer = 0; layer < 3; layer += 1) {
+        const amp = ampBase * (1 - layer * 0.22);
+        const freq = 0.036 + layer * 0.012;
+        const phase = t * (1 + layer * 0.35) + layer * 1.3;
+
+        const grad = ctx.createLinearGradient(x0, midY, x1, midY);
+        grad.addColorStop(0, '#ff2e63');
+        grad.addColorStop(0.5, layer === 0 ? colA : '#a855f7');
+        grad.addColorStop(1, colB);
+
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i += 1) {
+          const u = i / 48;
+          const envelope = Math.sin(u * Math.PI);
+          const px = x0 + span * u;
+          const py =
+            midY +
+            Math.sin(u * span * freq + phase) * amp * envelope +
+            Math.cos(u * span * 0.02 - phase * 0.8) * (amp * 0.32) * envelope;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = grad;
+        ctx.globalAlpha = layer === 0 ? 0.88 : 0.38;
+        ctx.lineWidth = layer === 0 ? 2.6 : 1.5;
+        ctx.stroke();
+      }
+
+      // Bidirectional floating musical particles & notes surfing between You and Aria
+      for (const p of notes) {
+        p.progress += p.speed * p.dir * (soloState.playing ? 1.5 * soloState.rate : 0.45);
+        if (p.progress > 1) p.progress = 0;
+        if (p.progress < 0) p.progress = 1;
+
+        const u = p.progress;
+        const envelope = Math.sin(u * Math.PI);
+        const px = x0 + span * u;
+        const py =
+          midY +
+          p.lane * 11 * envelope +
+          Math.sin(u * Math.PI * 3 + t * 1.2) * (ampBase * 0.55) * envelope;
+
+        ctx.globalAlpha = 0.25 + envelope * 0.72;
+        ctx.fillStyle = p.dir > 0 ? '#ff6b93' : colB;
+        if (p.glyph === '•') {
+          ctx.beginPath();
+          ctx.arc(px, py, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.font = `700 ${p.size}px "Plus Jakarta Sans", sans-serif`;
+          ctx.fillText(p.glyph, px - 4, py + 4);
+        }
+      }
+
+      // Traveling Song Orb gliding continuously from listener to listener
+      const travelU = 0.5 + 0.5 * Math.sin(t * 0.72);
+      const env = Math.sin(travelU * Math.PI);
+      const orbX = x0 + span * travelU;
+      const orbY = midY + Math.sin(t * 1.44) * 14 * env - 6;
+
+      ctx.globalAlpha = 0.48;
+      const halo = ctx.createRadialGradient(orbX, orbY, 2, orbX, orbY, 30);
+      halo.addColorStop(0, colB);
+      halo.addColorStop(0.55, '#ff2e63');
+      halo.addColorStop(1, 'transparent');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      orb.style.left = `${orbX.toFixed(1)}px`;
+      orb.style.top = `${orbY.toFixed(1)}px`;
+      orb.style.transform = `translate(-50%, -50%) scale(${(0.94 + env * 0.16).toFixed(2)})`;
+
+      // Subtle eye-tracking of both characters following the song orb
+      const lookShift = (travelU - 0.5) * 2.4;
+      stage.querySelectorAll('.gaze-pupil--left').forEach((pupil) => {
+        pupil.setAttribute('transform', `translate(${(lookShift + 0.6).toFixed(2)}, 0)`);
+      });
+      stage.querySelectorAll('.gaze-pupil--right').forEach((pupil) => {
+        pupil.setAttribute('transform', `translate(${(lookShift - 0.6).toFixed(2)}, 0)`);
+      });
+    }
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+})();
 
 renderSoloPlayerUi();
 render();
